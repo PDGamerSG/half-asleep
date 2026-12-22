@@ -8,7 +8,7 @@ type Mood = Parameters<Student['setMood']>[0];
 const enum Link { Seat, Back, Head, Eyes, Elbow, Drop, Pool, Sleeve0, Sleeve1, Rest }
 
 const wardrobe = [
-  [0xb66842, 0x346977, 0x000000, 'Hood Strings Cans Cap Fringe Drool Puddle'],
+  [0xb66842, 0x346977, 0x000000, 'Hood Strings Cans Cap Fringe MateFace Band0 Band1 Drool Puddle'],
   [0x995332, 0xd78e38, 0x000000, 'Kurta BraidTrim Cap Tidy Plait Specs'],
   [0xd08a5c, 0x853e4b, 0x000000, 'Knit Stripes Cap Tidy Bun'],
   [0xbc7448, 0x456287, 0xe58b35, 'Knit Turban Specs'],
@@ -18,7 +18,7 @@ const wardrobe = [
   [0x9d583a, 0xa23e35, 0x000000, 'Hood Strings Cap Fringe'],
 ] as const;
 const common = 'Jeans Torso Neck Skin Features Blink Upper0 Upper1 Arm0 Arm1 Hand0 Hand1 ';
-const headParts = new Set(['Skin', 'Features', 'Cap', 'Fringe', 'Specs', 'Bun', 'Tidy', 'Curls', 'Turban', 'Scarf']);
+const headParts = new Set(['Skin', 'Features', 'MateFace', 'Cap', 'Fringe', 'Specs', 'Bun', 'Tidy', 'Curls', 'Turban', 'Scarf']);
 const fabric = new Set(['Torso', 'Upper0', 'Upper1', 'Arm0', 'Arm1', 'Hood', 'Knit', 'Kurta']);
 const tintSkin = new Set(['Neck', 'Skin', 'Hand0', 'Hand1']);
 const variants = new Map<number, THREE.BufferGeometry>();
@@ -36,8 +36,8 @@ function outfit(parts: Parts, variant: number) {
     if (name === 'Jeans') bone = Link.Seat;
     if (name === 'Arm1' || name === 'Hand1') bone = Link.Elbow;
     if (name === 'Arm0' || name === 'Hand0') bone = Link.Rest;
-    if (name === 'Upper0') bone = Link.Sleeve0;
-    if (name === 'Upper1') bone = Link.Sleeve1;
+    if (name === 'Upper0' || name === 'Band0') bone = Link.Sleeve0;
+    if (name === 'Upper1' || name === 'Band1') bone = Link.Sleeve1;
     if (name === 'Blink') bone = Link.Eyes;
     if (name === 'Drool') bone = Link.Drop;
     if (name === 'Puddle') bone = Link.Pool;
@@ -111,7 +111,7 @@ export const createStudent: CreateStudent = variant => {
       const sag = nod * (0.54 - 0.46 * cos(t * 2.5));
       const jab = shove * (0.62 - 0.38 * cos(age * 14));
       const breath = sin(2.07 * t) * 0.009;
-      back.rotation.x = (0.074 + breath) * idle + 0.806 * nap + 0.22 * sag;
+      back.rotation.x = (0.074 + breath) * idle + 0.837 * nap + 0.22 * sag;
       back.rotation.z = 0.016 * sin(t) * idle - 0.09 * jab;
       elbow.position.set(0.15 + 0.061 * jab + 0.042 * nap, 0.79 + 0.01 * jab, 0.38 + 0.049 * nap);
       elbow.rotation.y = -0.62 * jab;
@@ -133,7 +133,7 @@ export const createStudent: CreateStudent = variant => {
           if (facing > PI + 0.35) facing -= 2 * PI;
         }
       }
-      head.rotation.set((-0.105 + 0.044 * sin(1.35 * t)) * idle + 0.52 * sag + 0.65 * nap,
+      head.rotation.set((-0.105 + 0.044 * sin(1.35 * t)) * idle + 0.52 * sag + 0.623 * nap,
         0.11 * sin(t * 0.81) * idle + 0.98 * nap + 0.79 * shove + facing * stare,
         0.044 * cos(t * 1.6) * idle - 0.044 * jab, 'XYZ');
       const blink = Math.pow(Math.max(0, cos(1.81 * t)), 190);

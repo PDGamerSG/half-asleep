@@ -21,6 +21,40 @@ function glint() {
   return new THREE.Mesh(g, sparkle);
 }
 
+// A narrow moving reflection painted across both curved lens silhouettes.
+// It costs one transparent draw and needs no environment map or scene copy.
+function lenses() {
+  const rgba = new Uint8Array(256 * 4);
+  for (let i = 0; i < 256; i++) {
+    const u = (i - 128) / 256;
+    const broad = Math.exp(-900 * u * u);
+    const fine = Math.exp(-13000 * (u - 0.052) ** 2);
+    rgba.set([203, 241, 249, 14 + Math.round(220 * broad + 125 * fine)], i * 4);
+  }
+  const map = new THREE.DataTexture(rgba, 256, 1);
+  map.minFilter = map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  const positions: number[] = [], uv: number[] = [], indices: number[] = [];
+  const curve = (x: number) => Math.sign(x) * Math.pow(Math.abs(x), 0.48);
+  for (const side of [-1, 1]) {
+    const first = positions.length / 3;
+    for (let i = 0; i < 40; i++) {
+      const a = (i * PI) / 20;
+      const y = 0.051 * curve(sin(a));
+      const x = 0.06 * curve(cos(a)) + side * y * 0.04;
+      positions.push(side * 0.0694 + x, 0.125 + y, 0.1615 - side * x * 0.12);
+      uv.push(0.5 + (x - y * 0.53) * 3.24 + side * 0.018, 0.5);
+      if (i > 1) indices.push(first, first + i - 1, first + i);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(indices);
+  const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+  return { mesh: new THREE.Mesh(g, material), map, material };
+}
+
 function arm(parent: THREE.Bone, side: number) {
   const shoulder = joint(parent, 'Shoulder', side * 0.19, 0.30);
   const elbow = joint(shoulder, 'Elbow', 0, -0.27);
@@ -64,6 +98,7 @@ export const createProfessor: CreateProfessor = () => {
   const point = joint(hand, 'Index');
   const six = joint(hand, 'SixDigits');
   const star = glint();
+  const glass = lenses();
   head.add(star);
   star.visible = point.visible = six.visible = false;
   const aim = new THREE.Vector3(0, 1.22, 5);
@@ -92,8 +127,9 @@ export const createProfessor: CreateProfessor = () => {
   for (let i = 0; i < 2; i++) {
     const a = i ? left : right;
     bind('Brow' + i, brows[i]);
-    bind('Forearm' + i, a.elbow);
-    bind('Sleeve' + i, a.shoulder, a.elbow, 0.98, 1.085);
+    const elbow = bones.push(a.elbow) - 1;
+    bind('Sleeve' + i, a.shoulder);
+    skin.push(['Forearm' + i, bones.indexOf(a.shoulder), undefined, elbow, 0.95, 1.07]);
   }
   model.bind(new THREE.Skeleton(bones));
   model.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.91, -0.22), 1.39);
@@ -108,6 +144,7 @@ export const createProfessor: CreateProfessor = () => {
       parent.add(mesh);
     }
     mount(head, 'Frames', 0, 1.445, 0.061);
+    head.add(glass.mesh);
     mount(right.wrist, 'Chalk');
     mount(open, 'Open');
     mount(point, 'Point');
@@ -181,7 +218,8 @@ export const createProfessor: CreateProfessor = () => {
       const shake = rage * sin(t * 56);
       const sway = sin(t * 1.34) * still;
       const gesture = sin(t * 3.9) * 0.5 + 0.5;
-      const lean = 0.055 + 0.29 * stare + 0.14 * ask + 0.18 * rage + 0.008 * cos(t * 2);
+      const recoil = state === 'staring' ? 0.078 * Math.exp(-5.4 * age) * sin(age * 18) : 0;
+      const lean = 0.055 + 0.29 * stare - recoil + 0.14 * ask + 0.18 * rage + 0.008 * cos(t * 2);
       body.rotation.set(lean, gazeX * 0.32 + 0.1 * sway - 0.48 * pivot + 0.09 * write,
         sway * 0.052 + shake * 0.018, 'YXZ');
       body.position.x = -0.012 * sway + 0.004 * shake;
@@ -205,7 +243,9 @@ export const createProfessor: CreateProfessor = () => {
         brows[i].position.y = 0.2 + speech * 0.004 - 0.017 * stare - 0.021 * rage +
           (i ? 0.018 : -0.009) * ask + 0.004 * sway * s;
       }
-      const flash = stare * Math.max(0, sin(Math.min(PI, Math.max(0, age - 0.16) * 10)));
+      const flash = state !== 'staring' ? 0 : stare * Math.max(0, sin(Math.min(PI, Math.max(0, age - 0.16) * 10)));
+      glass.material.opacity = 0.24 + 0.73 * flash;
+      glass.map.offset.x = flash > 0.005 ? 0.31 - (age - 0.16) * 1.98 : 0.187 + 0.048 * sin(t * 1.62) + 0.048 * gazeX;
       star.visible = flash > 0.005;
       if (star.visible) {
         star.scale.setScalar(flash);
