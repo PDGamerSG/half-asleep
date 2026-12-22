@@ -65,7 +65,7 @@ The models in your browser are open weights and free. The live judge uses the pa
 ## How it was checked
 
 - More than 100 unit tests cover the lecture simulation, the exam builder, the answer judge, the API route and the audio.
-- The judge was measured on 241 labelled answers. With the model it accepts 87 of 89 right answers, refuses 72 of 72 plainly wrong ones, and refuses 78 of 80 near misses. On 49 answers written after tuning, it was right on 23 of 25 correct and 23 of 24 wrong.
+- The judge was measured on 245 labelled answers. With the model it accepts 91 of 93 right answers, refuses 72 of 72 plainly wrong ones, and refuses 78 of 80 near misses. On 49 more answers that were not used for tuning, it accepted 22 of 25 right ones and refused 24 of 24 wrong ones.
 - `tools/playtest` drives the real game in Chromium with the same keys and buttons a person uses, from Monday to the ending, and fails on any console error. It has runs for a phone, for no access to any AI service, and for a player who never opens an eye.
 
 ## Run it
