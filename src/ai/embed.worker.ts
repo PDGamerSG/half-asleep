@@ -1,4 +1,3 @@
-/// <reference lib="webworker" />
 import { env, pipeline, type FeatureExtractionPipeline } from '@huggingface/transformers';
 
 export type ToWorker = { type: 'load' } | { type: 'embed'; id: number; texts: string[] };
@@ -9,7 +8,7 @@ export type FromWorker =
   | { type: 'error'; id: number };
 
 const MODEL = 'Xenova/all-MiniLM-L6-v2';
-const post = (m: FromWorker) => (self as DedicatedWorkerGlobalScope).postMessage(m);
+const post = (m: FromWorker) => (self as unknown as { postMessage(m: FromWorker): void }).postMessage(m);
 let extractor: FeatureExtractionPipeline | null = null;
 
 env.allowLocalModels = false;

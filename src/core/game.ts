@@ -42,7 +42,7 @@ export class Game {
   private lecturePromise: ((why: 'bell' | 'busted' | 'quit' | 'retry') => void) | null = null;
   /** 0..1 dread zoom: when he calls on you, the room narrows to him. */
   private focus = 0; private focusOn = false;
-  private hitStop = 0; private muffle = 0; private saidNeck = false; private saidDoor = false;
+  private hitStop = 0; private muffle = 0; private saidNeck = false; private saidDoor = false; private fakes = 0;
   private lies: string[] = [];
   private charm = 0;
   private ray = new THREE.Raycaster();
@@ -231,6 +231,7 @@ export class Game {
       case 'fakeWake':
         a.setDrowsy(0.12); a.ambience('classroom', this.lecture.id); a.play('fakeWake'); a.play('gasp', 0.8); this.e.flash = 1; this.shake = 0.6;
         this.setAnomaly(sim.dreams === 2 ? 'studentsFacingYou' : ANOMALIES[(this.dreamSeed + sim.dreams) % ANOMALIES.length]); this.input.clear();
+        if (this.fakes++ < 2) ui.toast('Your eyes stay open by themselves. Suspicious. Click what is wrong here.', 'info');
         this.dream.enter(this.lecture.id, clamp01(0.3 + sim.dreams * 0.2), ++this.dreamSeed); break;
       case 'sinkBack': a.setDrowsy(1); a.ambience('dream', this.lecture.id); this.setAnomaly(null); ui.toast('You never woke up.', 'bad'); break;
       case 'busted': this.frozen = true; this.focusOn = true; a.stopVoice(); a.say('out', 'Get out.', 1.5); a.play('caught'); this.prof.setState('angry'); ui.toast('GET OUT. Space: pretend that never happened.', 'bad'); this.offerRetry(); break;

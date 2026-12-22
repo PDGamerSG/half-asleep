@@ -189,6 +189,8 @@ export class LectureSim {
     const hold = lerp(TUNING.holdRested, TUNING.holdTired, smooth(0.1, 0.95, this.sleep));
     const fall = lerp(TUNING.lidFallMin, TUNING.lidFallMax, this.sleep);
     const rest = 1 - smooth(0.06, 0.3, this.sleep); // rested eyelids stay up by themselves
+    // In a fake wake-up your eyes stay open on their own. That is the first clue.
+    if (this.mode === 'fakeWake') { this.lid.L = this.lid.R = 1; this.strain.L = this.strain.R = 0; return; }
     for (const eye of ['L', 'R'] as const) {
       if (this.blackout) { this.lid[eye] = Math.max(0, this.lid[eye] - dt * 1.4); continue; }
       if (input.eyes) {
