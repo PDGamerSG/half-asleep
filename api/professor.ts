@@ -1,3 +1,4 @@
+import Anthropic from '@anthropic-ai/sdk';
 import { LECTURES } from '../src/content/lectures.js';
 import { guard } from '../src/ai/score.js';
 import { judgeRules, looksInjected } from '../src/ai/rules.js';
@@ -5,9 +6,11 @@ import { judgeRules, looksInjected } from '../src/ai/rules.js';
 declare const process: { env: Record<string, string | undefined> };
 export const config = { maxDuration: 10 };
 
-const DEADLINE_MS = 4000;
+const DEADLINE_MS = 4800;
 const MAX_BODY = 4000;
 const PER_MINUTE = 30;
+/** Model calls per server per day, whoever asks. A public game must not be able to empty the account. */
+const DAILY_CAP = 3000;
 const FACTS = new Map(LECTURES.flatMap((l) => l.facts.map((f) => [f.id, { fact: f, lecture: l }] as const)));
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -35,6 +38,13 @@ function limited(req: Request): boolean {
     return false;
   }
   return ++seen.n > PER_MINUTE;
+}
+
+const spend = { day: '', n: 0 };
+function overBudget(): boolean {
+  const day = new Date().toISOString().slice(0, 10);
+  if (spend.day !== day) { spend.day = day; spend.n = 0; }
+  return ++spend.n > (Number(process.env.LLM_DAILY_CAP) || DAILY_CAP);
 }
 
 interface Input { factId: string; answer: string; heard: number; lies: string[]; context: 'class' | 'exam' }
@@ -101,6 +111,20 @@ async function post(url: string, headers: Record<string, string>, body: unknown,
 }
 type Provider = (user: string, ms: number) => Promise<string>;
 
+/** The main voice. Thinking counts towards max_tokens, so the cap leaves room for it; low effort keeps it quick. */
+const claude = (apiKey: string): Provider => async (user, ms) => {
+  const client = new Anthropic({ apiKey, maxRetries: 1 });
+  const r = await client.beta.messages.create({
+    model: process.env.ANTHROPIC_MODEL || 'claude-opus-5-6', max_tokens: 1500,
+    betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+    system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
+    messages: [{ role: 'user', content: user }],
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+  }, { signal: AbortSignal.timeout(ms) });
+  if (r.stop_reason !== 'end_turn') throw new Error(`stopped: ${r.stop_reason}`);
+  return r.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
+};
+
 const gemini = (key: string): Provider => async (user, ms) => {
   const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const r = await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { 'x-goog-api-key': key }, {
@@ -124,9 +148,10 @@ const groq = (key: string): Provider => async (user, ms) => {
 
 function providers(): Provider[] {
   const list: Provider[] = [];
+  if (process.env.ANTHROPIC_API_KEY) list.push(claude(process.env.ANTHROPIC_API_KEY));
   if (process.env.GEMINI_API_KEY) list.push(gemini(process.env.GEMINI_API_KEY));
   if (process.env.GROQ_API_KEY) list.push(groq(process.env.GROQ_API_KEY));
-  return process.env.LLM_FIRST === 'groq' ? list.reverse() : list;
+  return list;
 }
 
 const CRUDE = /\b(fuck|shit|bitch|bastard|cunt|dick|asshole|slut|whore|retard|faggot)\w*/i;
@@ -166,12 +191,14 @@ export async function POST(req: Request): Promise<Response> {
   if (rules.kind === 'injection' || looksInjected(input.answer) && rules.floor === 0) return json({ score: 0, verdict: 'caught', reply: 'You are giving me instructions. I have tenure.' });
   input.lies = input.lies.filter((l) => !looksInjected(l));
 
+  if (overBudget()) return json({ error: 'model resting' }, 503);
+
   const user = prompt(input), end = Date.now() + DEADLINE_MS;
   for (const [i, ask] of all.entries()) {
     const left = end - Date.now();
     if (left < 400) break;
     try {
-      const out = readOutput(await ask(user, i < all.length - 1 ? Math.min(left, 2400) : left));
+      const out = readOutput(await ask(user, i < all.length - 1 ? Math.min(left, 3400) : left));
       if (!out) continue;
       const score = guard(out.score, rules);
       // Send the overruled verdict too: the client notices and writes its own reply.

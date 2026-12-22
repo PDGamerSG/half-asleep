@@ -9,9 +9,10 @@ const req = (body: unknown, headers: Record<string, string> = {}) => new Request
 });
 const gem = (o: unknown) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] } }] }));
 const grq = (o: unknown) => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(o) } }] }));
+const claude = (o: unknown, stop_reason = 'end_turn') => new Response(JSON.stringify({ id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-opus-5-6', stop_reason, content: [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'text', text: JSON.stringify(o) }], usage: {} }), { headers: { 'content-type': 'application/json' } });
 const verdict = { score: 0.9, verdict: 'correct', reply: 'Yes. Sit down.' };
 
-beforeEach(() => { ip++; vi.stubEnv('GEMINI_API_KEY', 'gem-secret'); vi.stubEnv('GROQ_API_KEY', ''); });
+beforeEach(() => { ip++; vi.stubEnv('GEMINI_API_KEY', 'gem-secret'); vi.stubEnv('GROQ_API_KEY', ''); vi.stubEnv('ANTHROPIC_API_KEY', ''); });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe('GET', () => {
@@ -54,6 +55,27 @@ describe('POST', () => {
       expect(await (await POST(req(good))).json()).toEqual(verdict);
       expect(f).toHaveBeenCalledTimes(2);
     }
+  });
+  it('asks Claude first, and falls back when it is cut off or refuses', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', 'ant-secret');
+    const body = { sent: '' };
+    vi.stubGlobal('fetch', vi.fn(async (u: unknown, i?: RequestInit) => { expect(String(u)).toContain('api.anthropic.com'); body.sent = String(i?.body); return claude(verdict); }));
+    const r = await POST(req(good)), text = await r.text();
+    expect(JSON.parse(text)).toEqual(verdict);
+    expect(text).not.toContain('ant-secret');
+    expect(JSON.parse(body.sent)).toMatchObject({ model: 'claude-opus-5-6', output_config: { effort: 'low' } });
+    for (const stop of ['refusal', 'max_tokens', 'schema_enforcement_failed']) {
+      const f = vi.fn(async (u: unknown) => (String(u).includes('anthropic') ? claude({ ...verdict, reply: 'Half a' }, stop) : gem(verdict)));
+      vi.stubGlobal('fetch', f);
+      expect(await (await POST(req(good))).json()).toEqual(verdict);
+      expect(f).toHaveBeenCalledTimes(2);
+    }
+  });
+  it('stops spending at the daily cap', async () => {
+    vi.stubEnv('LLM_DAILY_CAP', '1');
+    const f = vi.fn(async () => gem(verdict)); vi.stubGlobal('fetch', f);
+    expect((await POST(req(good))).status).toBe(503);
+    expect(f).not.toHaveBeenCalled();
   });
   it('gives up with 502 or 503, never a stack trace', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('gem-secret'); }));

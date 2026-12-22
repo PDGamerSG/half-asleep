@@ -21,7 +21,7 @@ export interface LlmOptions { url?: string; enabled?: boolean; fetch?: typeof fe
 export function createLlm(o: LlmOptions = {}): LlmClient {
   const url = o.url ?? '/api/professor';
   const call: typeof fetch = o.fetch ?? ((...a) => fetch(...a));
-  // Plain `vite dev` has no API routes. `vercel dev` can opt in with VITE_LLM=1.
+  // Plain `vite dev` has no API routes. A dev setup that has them can opt in with VITE_LLM=1.
   const enabled = o.enabled ?? (import.meta.env.PROD || import.meta.env.VITE_LLM === '1');
   let up = false, failures = 0, restUntil = 0;
   let probing: Promise<void> | null = null;
@@ -42,7 +42,7 @@ export function createLlm(o: LlmOptions = {}): LlmClient {
       if (!up || Date.now() < restUntil) return null;
       try {
         const r = await call(url, {
-          method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(o.timeoutMs ?? 4500),
+          method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(o.timeoutMs ?? 5100),
           body: JSON.stringify({ factId: q.fact.id, answer: q.answer.slice(0, 400), heard: q.heard, lies: q.lies.slice(-5).map((l) => l.slice(0, 120)), context: q.context }),
         });
         const v = r.ok ? readVerdict(await r.json()) : null;

@@ -45,13 +45,13 @@ The professor stops the lecture and asks you a question. You type anything. The 
 |---|---|---|---|
 | Meaning | `all-MiniLM-L6-v2` sentence embeddings, through Transformers.js | In your browser, on WebGPU or WASM | Every answer |
 | Rules | Written by hand: numbers, negations, near misses, prompt injection | In your browser | Every answer |
-| Voice | `gemini-3.5-flash-lite`, then `openai/gpt-oss-20b` on Groq | Vercel function, optional | Only when a key is set on the server |
+| Voice | `claude-opus-5-6` through the Claude API | On our server, never in the browser | When the server has a key. If it is slow or down, the layers above answer |
 | Real eyelids | MediaPipe Face Landmarker | In your browser. Video never leaves the device | Only when you turn on the webcam in Settings |
 | Professor's voice | Kokoro-82M | Generated before release, shipped as audio files | Lectures |
 
 The game is complete without a server key or a network connection to a model. The verdict card always says which layer judged you.
 
-All models are free to use: open weights, or a free tier.
+The models in your browser are open weights and free. The live voice uses the paid Claude API, with a limit per player and per day.
 
 ## Scoring
 
@@ -81,7 +81,13 @@ npm test
 npm run build
 ```
 
-To give the professor a live language model, copy the names in `.env.example` into your Vercel project settings. Never commit a key.
+To give the professor his live voice, set `ANTHROPIC_API_KEY` on the server. Never commit a key. `.env.example` lists the optional settings.
+
+To serve the game and its API from one Node server, as [`render.yaml`](render.yaml) does:
+
+```bash
+npm run build && npm run build:server && npm start
+```
 
 To play the game with the bot, start the dev server on port 5190 and run:
 

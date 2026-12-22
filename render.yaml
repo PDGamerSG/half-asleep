@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: half-asleep
+    runtime: node
+    region: singapore
+    plan: starter
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build && npm run build:server
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # Set these in the Render dashboard, never here.
+      - key: ANTHROPIC_API_KEY
+        sync: false
