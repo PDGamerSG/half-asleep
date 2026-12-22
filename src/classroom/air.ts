@@ -39,7 +39,7 @@ export function air(root:T.Group) {
   b.box(0,3.22,-.48,.074,.35,.074,'#455256')
   b.tube(0,3,-.68,.085,.085,.105,'#292623',Math.PI/2)
   b.build(root)
-  // Four soft, overlapping sections of the projected cone. Depth testing keeps
+  // Five soft, overlapping sections of the projected cone. Depth testing keeps
   // the beam behind foreground geometry with no second scene render or depth copy.
   const cone=new Batch()
   for(let i=-2;i<=2;i++) {
@@ -56,9 +56,9 @@ export function air(root:T.Group) {
     vertexShader:glow.vertexShader,
     fragmentShader:`varying vec2 st;varying vec3 p;uniform float film;
     void main(){
-      float side=1.-smoothstep(.17,.5,abs(st.x-.5));
+      float side=1.-smoothstep(.18,.5,abs(p.x)/(.10+5.3*st.y));
       float f=smoothstep(0.,.58,distance(cameraPosition,p))*smoothstep(0.,.14,st.y);
-      gl_FragColor=vec4(.37,.65,1.,.024*film*f*side/(.15+st.y));
+      gl_FragColor=vec4(.23,.55,1.,.029*film*f*side/(.15+st.y));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`

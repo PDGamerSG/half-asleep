@@ -127,16 +127,24 @@ export function blackboard(parent:T.Group) {
   }
   const sky = quad(parent,star,5.44,1.51,0,1.76,-6.605)
   sky.renderOrder = 1
-  let heading = '', notes:string[] = []
+  let heading = 'Physics: Falling', notes:string[] = []
+  // Reuse both masks for the whole lecture. A new line needs one texture
+  // upload, and the subsequent handwriting reveal runs entirely on the GPU.
+  const smears=canvas(1024,288), flecks=canvas(1024,288)
+  const rand=randomStream(32)
+  for(let i=0;i<1200;i++) {
+    smears.fillStyle=rand()>.5 ? '#dae9d406' : '#bbd8dd05'
+    smears.beginPath()
+    smears.ellipse(rand()*1024,rand()*288,rand()*90,rand()*7,rand()*.32-.16,0,TAU)
+    smears.fill()
+  }
+  for(let i=0;i<55000;i++) {
+    flecks.fillStyle=i%2 ? '#0003' : '#0007'
+    flecks.fillRect(rand()*1024,rand()*288,rand()*2.3,rand()*1.55)
+  }
   function paint() {
     c.clearRect(0,0,1024,288)
-    const rand=randomStream(32)
-    for(let i=0;i<1200;i++) {
-      c.fillStyle = rand()>.5 ? '#dae9d406' : '#bbd8dd05'
-      c.beginPath()
-      c.ellipse(rand()*1024,rand()*288,rand()*90,rand()*7,rand()*.32-.16,0,TAU)
-      c.fill()
-    }
+    c.drawImage(smears.canvas,0,0)
     c.save()
     c.translate(39,48)
     c.rotate(-.007)
@@ -144,7 +152,7 @@ export function blackboard(parent:T.Group) {
     c.font='700 43px Kalam, cursive'
     const width=Math.min(635,c.measureText(heading).width)
     c.fillText(heading,0,0,635)
-    c.strokeStyle='#f9dd8b'
+    c.strokeStyle=heading?'#f9dd8b':'transparent'
     c.lineWidth=2.5
     c.beginPath()
     c.moveTo(-4,6)
@@ -159,17 +167,14 @@ export function blackboard(parent:T.Group) {
       c.fillText(notes[i],28,y,638)
     }
     c.restore()
-    diagram(c,heading)
+    if (heading && !/exam/i.test(heading)) diagram(c,heading)
     c.globalCompositeOperation='destination-out'
-    for(let i=0;i<55000;i++) {
-      c.fillStyle = i%2 ? '#0003' : '#0007'
-      c.fillRect(rand()*1024,rand()*288,rand()*2.3,rand()*1.55)
-    }
+    c.drawImage(flecks.canvas,0,0)
     c.globalCompositeOperation='source-over'
     map.needsUpdate=true
   }
   function write(title:string,lines:string[]) {
-    const next=lines.slice(-6)
+    const next=lines.length>6 ? lines.slice(-6) : lines
     let keep=0
     if(title===heading) {
       while(keep<notes.length && keep<next.length && next[keep]===notes[keep]) keep++
@@ -177,7 +182,7 @@ export function blackboard(parent:T.Group) {
       reveal.value = Math.min(reveal.value,keep+1)
     } else reveal.value=0
     heading=title
-    notes=next
+    notes=next.slice()
     paint()
   }
   const ready = Promise.all([document.fonts.load('400 32px Kalam'),document.fonts.load('700 43px Kalam')])

@@ -105,7 +105,7 @@ function transfers(root:T.Group) {
   }
   stick(0,0,512,367,3.895,2.08,-6.641,1.45,1.044)
   stick(540,5,240,231,-3.32,.768,-5.747,.358,.358)
-  stick(545,259,302,89,4.784,1.898,-1.98,.77,.214,-Math.PI/2)
+  stick(545,259,302,89,4.778,1.898,-1.98,.77,.214,-Math.PI/2)
   for (const [i,x] of [-4.24,-3.51,.82,4.63].entries()) {
     stick(333*(i%3),399,325,190,x,2.91,-6.794,1.17,.55)
   }
@@ -135,6 +135,14 @@ function pack(b:Batch,x:number,z:number,cloth:string,piping:string,angle:number)
 export function details(root:T.Group) {
   transfers(root)
   const b=new Batch()
+  // Small recessed brass fasteners on the slats.
+  for(const z of rows) for(const x of [-3.999,-.881,.881,3.999]) {
+    for (const y of [.76,.902]) {
+      b.add(new T.CylinderGeometry(.015,.016,.004,10),'#503120',x,y,z+.229,0,Math.PI/2)
+      b.add(new T.CylinderGeometry(.011,.012,.004,10),'#b98857',x,y,z+.232,0,Math.PI/2)
+      b.box(x,y,z+.2346,.015,.002,.001,'#39241b',0,0,0,x*7+y)
+    }
+  }
   // Attendance register and a grooved, screw-top water flask.
   steel(b,3.59,.996,-6.13,.064,.062,.26)
   b.tube(3.59,1.267,-6.13,.037,.062,.024,'#e7d9bc')

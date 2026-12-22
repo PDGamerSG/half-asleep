@@ -45,7 +45,7 @@ export class Batch {
   add(g: T.BufferGeometry, color: string, x: number, y: number, z: number,
       ry = 0, rx = 0, rz = 0, shade = true) {
     g.rotateZ(rz).rotateX(rx).rotateY(ry).translate(x, y, z)
-    const { position, normal, uv } = g.attributes
+    const { position, normal, uv, color: pigment } = g.attributes
     const base = new T.Color(color)
     const n = new T.Vector3()
     for (let i = 0; i < (g.index?.count ?? position.count); i++) {
@@ -54,7 +54,11 @@ export class Batch {
       n.fromBufferAttribute(normal, k)
       const key = shade ? Math.max(0, -.83*n.x+.48*n.y+.25*n.z) : 0
       const fill = shade ? .44+.22*n.y+.06*n.z : 1
-      this.colors.push(base.r*(fill+key*1.46),base.g*(fill+key*1.01),base.b*(fill+key*.54))
+      this.colors.push(
+        base.r*(fill+key*1.46)*(pigment?.getX(k) ?? 1),
+        base.g*(fill+key*1.01)*(pigment?.getY(k) ?? 1),
+        base.b*(fill+key*.54)*(pigment?.getZ(k) ?? 1)
+      )
       this.uvs.push(uv.getX(k),uv.getY(k))
     }
     g.dispose()

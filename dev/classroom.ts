@@ -21,16 +21,16 @@ const cast = new T.Group()
 scene.add(cast)
 function standIn(p:T.Vector3,standing=false) {
   const h = standing ? 1.75 : 1.34
-  const m = new T.Mesh(new T.CapsuleGeometry(.205,standing?.93:.34),new T.MeshLambertMaterial({color:standing?0xe9cd9d:0x51657b}))
+  const m = new T.Mesh(new T.CapsuleGeometry(.205,standing ? 1.065 : .34),new T.MeshLambertMaterial({color:standing?0xe9cd9d:0x51657b}))
   m.position.copy(p)
-  m.position.y = h-(standing?.865:.605)
+  m.position.y = h-(standing ? 1.013 : .605)
   const head = new T.Mesh(new T.SphereGeometry(.151),new T.MeshLambertMaterial({color:standing?0xb87546:0x302425}))
   head.position.copy(p)
   head.position.y = h-.145
   cast.add(m,head)
 }
 for (const s of [...view.seats,view.mateSeat]) standIn(s.position)
-standIn(new T.Vector3(.33,0,-5.4),true)
+standIn(new T.Vector3(frame.profX,0,-5.4),true)
 const modes:Twist[]=['none','warmFan','frontBench','projector','exam']
 const anomalies:AnomalyId[]=['boardMirrored','clockBackwards','fishOutside','fanUpsideDown','sixFingers','studentsFacingYou']
 const mode = document.querySelector<HTMLSelectElement>('#mode')!

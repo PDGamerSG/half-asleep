@@ -117,6 +117,20 @@ for z in [-4.995,-4.325]:
         pipe(4.16,1.84-.048*i,z,.017,.021,.28,'394e4b')
     pipe(4.129,1,z+(.237 if z<-4.66 else -.237),.073,.18,.028,'d8c79c')
 box(4.56,2.027,-4.66,.788,.074,1.415,'485f5a')
+# Faculty files tied with cloth tape and a lidded records box.
+for j,(col,h) in enumerate([('ab7543',.06),('56706a',.049),('a78550',.06)]):
+    x=4.494-.014*j
+    z=-4.929+.031*j
+    y=2.065+.06*j
+    box(x,y+h*.5,z,.4,h,.319,'dccda9')
+    box(x,y+h,z,.415,.009,.33,col)
+    box(x-.204,y+h*.5,z,.013,h,.33,col)
+    pipe(x-.215,y+h*.5,z,.009,h,.018,'e8d6a6')
+box(4.62,2.225,-4.337,.45,.32,.49,'ad805a')
+box(4.62,2.368,-4.337,.471,.056,.51,'c49765')
+box(4.39,2.22,-4.337,.014,.089,.182,'e2d3af')
+pipe(4.381,2.233,-4.337,.008,.013,.112,'786555')
+pipe(4.381,2.207,-4.337,.008,.009,.092,'786555')
 wood(4.933,1.32,-1.98,.142,2.64,1.662,'65432d')
 for z in [-2.34,-1.62]:
     wood(4.849,1.26,z,.06,2.52,.7,'99704a')
@@ -140,8 +154,7 @@ for x in [-2.28,2.28]:
 for row,z in enumerate([-3.4,-2.28,-1.16,0,1.16,2.32]):
     for sign in [-1,1]:
         x = sign*2.44
-        if row == 3 and sign == 1: x = 3.11
-        w = 3.43 if x!=3.11 else 2.09
+        w = 3.43
         cap = random.choice(['a46038','a96842','985938','a8643d'])
         wood(x,.742,z-.475,w,.065,.488,cap,1.52)
         wood(x,.694,z-.475,w-.035,.035,.467,'713e28')
@@ -158,8 +171,6 @@ for row,z in enumerate([-3.4,-2.28,-1.16,0,1.16,2.32]):
             pipe(p,.16,z-.16,.045,.047,.674)
             pipe(p,.043,z-.16,.055,.052,.97)
             pipe(p,.393,z,.048,.048,.4)
-            for y in [.76,.902]:
-                pipe(p,y,z+.233,.025,.025,.018,'b68f66')
 
 # Shelf pack sorted rectangular islands; min 3 texels on skinny parts.
 def pack(scale):
@@ -272,9 +283,9 @@ for o in bpy.context.selected_objects:
     o.data.uv_layers[0].active_render=True
     if o.name in ('Teak','Paint'):
         mod=o.modifiers.new('Worn edges','BEVEL')
-        mod.width=.009 if o.name=='Teak' else .006
-        mod.segments=2
+        mod.width=.009 if o.name=='Teak' else .004
         mod.use_clamp_overlap=False
+        mod.segments=2
 bpy.ops.export_scene.gltf(filepath=out+'/lecture.glb',use_selection=True,export_apply=True,
     export_materials='NONE',export_active_vertex_color_when_no_material=True,export_vertex_color='ACTIVE',
     export_normals=False,export_yup=True)
