@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CreateStudent, Student } from '../contracts';
-import { damp, fallback, joint, loadModel, matte, type Parts } from './model';
+import { damp, fallback, joint, loadModel, matte, skinGeometry, type Binding, type Parts } from './model';
 
 const { PI, sin, cos, abs } = Math;
 const { smoothstep } = THREE.MathUtils;
@@ -30,24 +30,7 @@ function outfit(parts: Parts, variant: number) {
   if (cached) return cached;
   const [skin, cloth, accent, accessories] = wardrobe[variant];
   const names = (common + accessories).split(' ');
-  let count = 0, indexCount = 0;
-  for (const name of names) {
-    const part = parts.get(name)!;
-    count += part.attributes.position.count;
-    indexCount += part.index!.count;
-  }
-  const position = new Float32Array(count * 3);
-  const normal = new Float32Array(count * 3);
-  const colors = new Uint16Array(count * 3);
-  const joints = new Uint8Array(count * 4);
-  const weights = new Uint8Array(count * 4);
-  const indices = new Uint16Array(indexCount);
-  const tint = new THREE.Color();
-  let offset = 0, cursor = 0;
-  for (const name of names) {
-    const part = parts.get(name)!;
-    const { position: pos, normal: norm, color } = part.attributes;
-    const index = part.index!;
+  const bindings = names.map<Binding>(name => {
     const hair = name === 'Plait' || name === 'Pony';
     let bone = headParts.has(name) || hair ? Link.Head : Link.Back;
     if (name === 'Jeans') bone = Link.Seat;
@@ -58,35 +41,11 @@ function outfit(parts: Parts, variant: number) {
     if (name === 'Blink') bone = Link.Eyes;
     if (name === 'Drool') bone = Link.Drop;
     if (name === 'Puddle') bone = Link.Pool;
-    tint.setHex(tintSkin.has(name) ? skin : fabric.has(name) ? cloth :
-      name === 'Scarf' || name === 'Drape' || name === 'Turban' ? accent : 0xffffff);
-    for (let i = 0; i < index.count; i++) indices[cursor++] = offset + index.getX(i);
-    for (let i = 0; i < pos.count; i++, offset++) {
-      const p = offset * 3, j = offset * 4;
-      const y = pos.getY(i);
-      position[p] = pos.getX(i);
-      position[p + 1] = y;
-      position[p + 2] = pos.getZ(i);
-      normal[p] = norm.getX(i);
-      normal[p + 1] = norm.getY(i);
-      normal[p + 2] = norm.getZ(i);
-      colors[p] = 65535 * tint.r * color.getX(i);
-      colors[p + 1] = 65535 * tint.g * color.getY(i);
-      colors[p + 2] = 65535 * tint.b * color.getZ(i);
-      joints[j] = bone;
-      joints[j + 1] = Link.Back;
-      const blend = hair ? smoothstep(y, 0.92, 1.15) : 1;
-      weights[j] = Math.round(255 * blend);
-      weights[j + 1] = 255 - weights[j];
-    }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
-  geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
-  geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3, true));
-  geometry.setAttribute('skinIndex', new THREE.BufferAttribute(joints, 4));
-  geometry.setAttribute('skinWeight', new THREE.BufferAttribute(weights, 4, true));
+    const tint = tintSkin.has(name) ? skin : fabric.has(name) ? cloth :
+      name === 'Scarf' || name === 'Drape' || name === 'Turban' ? accent : 0xffffff;
+    return hair ? [name, bone, tint, Link.Back, 0.92, 1.15] : [name, bone, tint];
+  });
+  const geometry = skinGeometry(parts, bindings);
   variants.set(variant, geometry);
   return geometry;
 }
