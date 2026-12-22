@@ -44,10 +44,10 @@ export function makeDoor(u: Uniforms, mats: Materials): Door {
   const main = build(false), mir = build(true);
   mir.g.visible = false;
 
-  const beamMat = glowMaterial(u, BEAM_VERT, BEAM_FRAG, { uBeam: { value: new THREE.Color(1, 0.72, 0.36) }, uBeamK: { value: 0.42 } });
+  const beamMat = glowMaterial(u, BEAM_VERT, BEAM_FRAG, { uBeam: { value: new THREE.Color(1, 0.72, 0.36) }, uBeamNear: { value: 1 }, uBeamK: { value: 0.42 } });
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 0.62, 95, 28, 1, true).translate(0, 47.5, 0), beamMat);
   const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.2, 95, 16, 1, true).translate(0, 47.5, 0), beamMat);
-  const beamDn = new THREE.Mesh(beam.geometry, glowMaterial(u, BEAM_VERT, BEAM_FRAG, { uBeam: { value: new THREE.Color(0.4, 0.33, 0.25) }, uBeamK: { value: 0.4 } }));
+  const beamDn = new THREE.Mesh(beam.geometry, glowMaterial(u, BEAM_VERT, BEAM_FRAG, { uBeam: { value: new THREE.Color(0.4, 0.33, 0.25) }, uBeamNear: { value: 1 }, uBeamK: { value: 0.4 } }));
   beamDn.scale.y = -1; beamDn.visible = false;
 
   const haloK = { value: 1 };

@@ -147,7 +147,7 @@ void main(){
     N = normalize(N + vec3(b0 - bx, 0.0, b0 - bz) * 6.5 + vec3(c0 - cx, 0.0, c0 - cz) * 3.4 * near);
     float puff = b0*0.7 + c0*0.3*near + 0.15;
     alb *= mix(vec3(0.20, 0.12, 0.66), vec3(1.0, 0.82, 0.80), smoothstep(0.30, 0.98, puff));
-    alb *= mix(vec3(0.42, 0.26, 0.92), vec3(1.0), smoothstep(-2.6, 2.2, vW.y + (puff - 0.5)*2.0));
+    alb *= mix(vec3(0.42, 0.26, 0.92), vec3(1.0), smoothstep(-1.7, 1.9, vW.y*mix(0.45, 1.0, near) + (puff - 0.5)*2.4));
     trans = smoothstep(0.35, 1.0, puff);
   #elif defined(DUNE)
     vec2 q = vW.xz;
@@ -211,6 +211,9 @@ void main(){
   col += uKeyCol * gloss * sh * pow(max(dot(N, H), 0.0), mix(10.0, 110.0, gloss)) * 1.4;
   col += skyBase(reflect(-V, N)) * gloss * (0.12 + 0.6*fr);
 
+  #ifdef CLOUD
+    alb *= 0.4;
+  #endif
   vec3 dl = uDoor + vec3(0.0, 1.1, 0.0) - vW;
   float d2 = dot(dl, dl); vec3 dn = dl / sqrt(d2 + 0.01);
   float cone = smoothstep(0.05, 0.75, dot(-dn, uDoorFwd));
@@ -303,7 +306,7 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 export const BEAM_FRAG = /* glsl */ `
-uniform vec3 uBeam; uniform float uTime, uBeamK; uniform sampler2D uNoise;
+uniform vec3 uBeam; uniform float uTime, uBeamK, uBeamNear; uniform sampler2D uNoise;
 varying vec3 vW, vN; varying float vH;
 void main(){
   vec3 V = normalize(cameraPosition - vW);
@@ -311,6 +314,6 @@ void main(){
   float core = pow(abs(dot(a, b)), 3.0);
   float n = texture2D(uNoise, vec2(vW.x*0.03 + vW.z*0.02, vW.y*0.015 - uTime*0.02)).r;
   float k = core * pow(1.0 - vH, 1.6) * smoothstep(0.02, 0.05, vH) * (0.6 + 0.8*n) * uBeamK;
-  k *= smoothstep(0.5, 5.0, distance(cameraPosition.xz, vW.xz));
+  k *= smoothstep(0.5*uBeamNear, 5.0*uBeamNear, distance(cameraPosition.xz, vW.xz));
   gl_FragColor = vec4(uBeam * k, 1.0);
 }`;

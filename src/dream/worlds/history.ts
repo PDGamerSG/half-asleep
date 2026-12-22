@@ -95,7 +95,7 @@ export function history(ctx: Ctx): World {
   group.add(sand, sky);
 
   // Throne: courses of giant textbooks.
-  const TZ = -46, solid = mats.get('solid', { fog: 0.75 });
+  const TZ = -46, solid = mats.get('solid', { fog: 0.6 });
   const covers = [0xb3261e, 0x1f6f5c, 0xd98a1f, 0x7a1f4a, 0x2b4fa0, 0xe8c27a, 0x8e2f16];
   const books: Inst[] = [];
   const stack = (x: number, z: number, w: number, dp: number, y0: number, y1: number) => {
@@ -118,7 +118,7 @@ export function history(ctx: Ctx): World {
     books.push({ p: [Math.cos(a) * d, -0.3 + height(Math.cos(a) * d, TZ + Math.sin(a) * d * 0.7), TZ + Math.sin(a) * d * 0.7], r: [(r() - 0.5) * 0.6, r() * 6, (r() - 0.5) * 0.6], s: [2.6, 3, 2.6], tint: covers[i % 7] });
   }
   group.add(instanced(textbook(), solid, books));
-  const seat = new THREE.Mesh(merge([box(11.5, 1.3, 9.5, 0xd01526, 0, 9.3, TZ + 1.6, { r: 0.6, gloss: 0.15, emi: 0.07 }), box(9.5, 9, 1, 0xd01526, 0, 16.5, TZ - 2.6, { r: 0.45, gloss: 0.15, emi: 0.07 })]), solid);
+  const seat = new THREE.Mesh(merge([box(11.5, 1.3, 9.5, 0xc00a18, 0, 9.3, TZ + 1.6, { r: 0.6, gloss: 0.1, emi: 0.1 }), box(9.5, 9, 1, 0xc00a18, 0, 16.5, TZ - 2.6, { r: 0.45, gloss: 0.1, emi: 0.1 })]), solid);
   group.add(seat);
   const sun = new THREE.Mesh(clock(0xffe9b0, GOLD, 0.12), solid);
   sun.scale.setScalar(5.6); sun.position.set(0, 35.5, TZ - 4.4);

@@ -187,7 +187,7 @@ export function biology(ctx: Ctx): World {
   const board = new THREE.Mesh(merge(hb), mats.get('solid', { fog: 0.6 }));
   group.add(board);
 
-  const shafts = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1.9, 1, 20, 1, true).translate(0, -0.5, 0).rotateX(Math.PI).translate(0, 0, 0), glowMaterial(u, BEAM_VERT, BEAM_FRAG, { uBeam: { value: new THREE.Color(0x4fd8ff) }, uBeamK: { value: 0.13 } }), 7);
+  const shafts = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1.9, 1, 20, 1, true).translate(0, -0.5, 0).rotateX(Math.PI).translate(0, 0, 0), glowMaterial(u, BEAM_VERT, BEAM_FRAG, { uBeam: { value: new THREE.Color(0x4fd8ff) }, uBeamNear: { value: 4.5 }, uBeamK: { value: 0.15 } }), 7);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
   [[-9, -26, 2.6], [6, -34, 3.4], [19, -28, 2.8], [-24, -18, 3], [30, 0, 3], [-6, 24, 3], [16, 26, 2.6]].forEach(([x, z, s], i) => shafts.setMatrixAt(i, M.compose(new THREE.Vector3(x + 9, 44, z - 12), Q.setFromEuler(E.set(Math.PI + 0.26, 0, 0.2)), new THREE.Vector3(s, 50, s))));
   shafts.frustumCulled = false; shafts.renderOrder = 65;

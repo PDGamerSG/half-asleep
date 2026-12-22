@@ -22,7 +22,7 @@ vec3 sky(vec3 d){
   vec3 c = skyBase(d);
   float s = dot(d, uSunDir);
   float ang = acos(clamp(s, -1.0, 1.0));
-  c += vec3(1.0, 0.72, 0.42) * smoothstep(0.176, 0.168, ang) * mix(vec3(0.9, 0.16, 0.12), vec3(1.2, 0.72, 0.30), smoothstep(-0.14, 0.14, d.y - uSunDir.y));
+  c += vec3(1.0, 0.72, 0.42) * smoothstep(0.176, 0.168, ang) * mix(vec3(0.9, 0.16, 0.12), vec3(1.7, 0.95, 0.30), smoothstep(-0.14, 0.14, d.y - uSunDir.y));
   float hy = max(d.y, 0.0) + 0.12;
   vec2 cu = d.xz / hy;
   float ci = textureLod(uNoise, cu*vec2(0.035, 0.11) + uTime*0.0011, 0.0).r;
@@ -105,9 +105,9 @@ export function physics(ctx: Ctx): World {
   return {
     group, colliders: [],
     mood: {
-      zen: 0x1c10a0, mid: 0x8a34c4, hor: 0xff6a4c, nad: 0x5a34b8, sun: 0xff8a3a, sunDir: [0.27, 0.17, -1], sunK: [7, 0.42],
-      key: 0xffa060, keyK: 1.7, keyDir: [0.45, 0.42, -0.8], ambUp: 0x6a4be8, ambDn: 0xf0607c, ambK: 0.55, rim: 0xffb27a,
-      shade: [0.35, 2.6, 1.3, 0.2], fog: [0.0042, 0.96, 0, 0.16],
+      zen: 0x1c10a0, mid: 0x8a34c4, hor: 0xff6a4c, nad: 0x5a34b8, sun: 0xff8a3a, sunDir: [0.27, 0.17, -1], sunK: [6, 0.24],
+      key: 0xffa060, keyK: 2.1, keyDir: [0.5, 0.36, -0.7], ambUp: 0x6a4be8, ambDn: 0xf0607c, ambK: 0.55, rim: 0xffb27a,
+      shade: [0.16, 2.6, 1.4, 0.2], fog: [0.0042, 0.96, 0, 0.16],
       dust: { col: 0xffd2a0, k: 1.5, size: 0.028, vel: [0.12, 0.16, 0.05] },
     },
     height: (x, z) => {
