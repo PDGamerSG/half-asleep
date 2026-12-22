@@ -42,6 +42,8 @@ export class Game {
   private lecturePromise: ((why: 'bell' | 'busted' | 'quit' | 'retry') => void) | null = null;
   /** 0..1 dread zoom: when he calls on you, the room narrows to him. */
   private focus = 0; private focusOn = false;
+  /** Playtest bot only: sim steps per frame. */
+  speed = 1;
   private hitStop = 0; private muffle = 0; private saidNeck = false; private saidDoor = false; private fakes = 0;
   private lies: string[] = [];
   private charm = 0;
@@ -302,7 +304,7 @@ export class Game {
     const dt = Math.min(0.05, real); this.time += dt;
     const sim = this.sim, e = this.e;
     this.hitStop = Math.max(0, this.hitStop - real); this.muffle = Math.max(0, this.muffle - real);
-    if (sim && this.scene === 'lecture' && !this.frozen && this.hitStop <= 0) {
+    for (let n = this.speed; n > 0 && sim && this.scene === 'lecture' && !this.frozen && this.hitStop <= 0; n--) {
       if (!this.saidNeck && sim.t > 12 && sim.mode === 'class') { this.saidNeck = true; this.ui.toast('Your head is heavy. Tap W or O to hold it up.', 'info'); }
       const eyes = this.webcamOn ? this.eyes.read() : null;
       sim.step(dt, this.input.sim(sim.mode === 'dream' ? null : eyes));

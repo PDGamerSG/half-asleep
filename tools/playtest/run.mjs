@@ -1,0 +1,36 @@
+// node tools/playtest/run.mjs [url] [scenario...]   Plays the real game in Chromium and fails on any console error.
+import { chromium, devices } from 'playwright';
+import { readFileSync, mkdirSync } from 'node:fs';
+const url = process.argv[2] ?? 'http://localhost:5190', only = process.argv.slice(3), out = process.env.SHOTS ?? '/tmp/half-asleep-shots';
+mkdirSync(out, { recursive: true });
+const bot = readFileSync(new URL('./bot.js', import.meta.url), 'utf8');
+const right = { 'feather': 'both land at the same time', 'default': 'I do not know but it is one sixth' };
+const scenarios = {
+  week: { opts: { answers: right }, speed: 3 },
+  offline: { opts: { skipToExam: true }, speed: 4, block: /huggingface|api\/professor|mediapipe|googleapis/ },
+  asleep: { opts: { skill: 0, nights: ['Reels', 'Reels', 'Reels', 'Reels'] }, speed: 4 },
+  rested: { opts: { nights: ['Sleep', 'Sleep', 'Sleep', 'Sleep'], answers: right }, speed: 4 },
+  phone: { opts: { skipToExam: true }, speed: 4, device: devices['iPhone 14'] },
+};
+const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--mute-audio', '--ignore-gpu-blocklist'] });
+let failed = 0;
+await Promise.all(Object.entries(scenarios).filter(([n]) => !only.length || only.includes(n)).map(async ([name, s]) => {
+  const ctx = await browser.newContext({ ...(s.device ?? { viewport: { width: 1280, height: 720 } }) }); const page = await ctx.newPage(); const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error' && !(s.block && /Failed to load resource|ERR_FAILED/.test(m.text()))) errors.push(m.text().slice(0, 200)); });
+  page.on('pageerror', (e) => errors.push(String(e.stack ?? e).slice(0, 300)));
+  page.on('response', (r) => { if (r.status() >= 400 && !/api\/professor/.test(r.url())) errors.push(r.status() + ' ' + r.url()); });
+  if (s.block) await page.route(s.block, (r) => r.abort());
+  const t0 = Date.now(); await page.goto(url + '/?debug'); await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 30000 }); const boot = Date.now() - t0;
+  await page.addScriptTag({ content: bot });
+  await page.evaluate(([o, sp]) => { window.__half.game.speed = sp; window.__log = window.__bot(o); }, [s.opts, s.speed]);
+  const limit = Date.now() + (Number(process.env.LIMIT) || 110) * 1000; let k = 0, last = '';
+  while (Date.now() < limit) {
+    const st = await page.evaluate(() => ({ s: window.__log.screens.at(-1), end: window.__log.ended }));
+    if (st.s !== last) { last = st.s; await page.waitForTimeout(350); await page.screenshot({ path: `${out}/${name}_${String(k++).padStart(2, '0')}_${st.s}.png` }); }
+    if (st.end) break; await page.waitForTimeout(250);
+  }
+  const log = await page.evaluate(() => window.__log); const ok = log.ended && !errors.length; if (!ok) failed++;
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name} boot=${boot}ms ${((Date.now() - t0) / 1000).toFixed(0)}s days=${log.days} dreams=${log.dreams} fakes=${log.fakes} asked=${log.asked.length}\n  ${log.screens.join(' > ').slice(0, 500)}\n  ${log.text ?? '(no ending)'}\n  errors: ${[...new Set(errors)].slice(0, 5).join(' | ') || 'none'}`);
+  await ctx.close();
+}));
+await browser.close(); process.exit(failed ? 1 : 0);

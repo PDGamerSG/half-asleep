@@ -1,0 +1,54 @@
+// Runs inside the page (?debug). Plays with the same keyboard, mouse and buttons a person uses.
+window.__bot = (opts = {}) => {
+  const { nights = ['Sleep', 'Reels', 'Reels', 'Sleep'], skill = 1, answers = {}, skipToExam = false } = opts;
+  const log = { screens: [], asked: [], dreams: 0, fakes: 0, spotted: 0, thrown: 0, days: 0, ended: false };
+  const held = new Set();
+  const key = (code, down) => { if (down === held.has(code)) return; down ? held.add(code) : held.delete(code); dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code, bubbles: true })); };
+  const tap = (code) => { key(code, true); setTimeout(() => key(code, false), 70); };
+  const move = (x, y) => dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y }));
+  const visible = (b) => b.offsetParent && !b.disabled && getComputedStyle(b).visibility !== 'hidden' && !b.closest('[inert]');
+  const button = (re) => [...document.querySelectorAll('#ui button')].find((b) => visible(b) && re.test(b.innerText.trim()));
+  const see = (name) => { if (log.screens[log.screens.length - 1] !== name) log.screens.push(name); };
+  let lastMode = '', wait = 0, block = 0;
+  const id = setInterval(() => {
+    const h = window.__half, sim = h.sim();
+    if (wait > 0) { wait--; return; }
+    const input = [...document.querySelectorAll('#ui input:not([type=range]):not([type=checkbox]), #ui textarea')].find((i) => visible(i));
+    if (input) {
+      const q = document.querySelector('#ui').innerText; let a = answers.default ?? 'because the king moved the capital and gravity agreed';
+      for (const k in answers) if (k !== 'default' && q.includes(k)) a = answers[k];
+      see(sim ? 'question' : 'exam'); if (sim) log.asked.push(a);
+      input.value = a; input.dispatchEvent(new Event('input', { bubbles: true })); wait = 6;
+      button(/^(Answer|Hand it in)/)?.click(); return;
+    }
+    if (button(/^Switch the phone off/)) { see('night'); block = 0; button(/^Switch the phone off/).click(); wait = 8; return; }
+    const picks = [...document.querySelectorAll('#ui button')].filter((b) => visible(b) && /^(Sleep|Reels|Assignment)$/.test(b.innerText.trim()));
+    if (picks.length >= 12 && block < 4) { const want = nights[block]; picks.slice(block * 3, block * 3 + 3).find((b) => b.innerText.trim() === want)?.click(); block++; wait = 2; return; }
+    if (skipToExam && button(/^Skip to Friday/)) { see('report'); button(/^Skip to Friday/).click(); wait = 8; return; }
+    const go = button(/^(Go to class|Continue|Sit down|Tomorrow|Next question|Collect the result|Friday|Done|Back to)/);
+    if (go) { const t = go.innerText.trim(); see(/Tomorrow|Friday|Done/.test(t) ? 'report' : /Sit down/.test(t) ? 'verdict' : /Go to|Continue/.test(t) ? 'title' : 'exam'); if (/Tomorrow|Friday|Done/.test(t)) log.days++; go.click(); wait = 8; return; }
+    if (button(/^Repeat the week/)) { see('ending'); log.ended = true; log.text = document.querySelector('#ui').innerText.replace(/\s+/g, ' ').slice(0, 400); clearInterval(id); return; }
+    if (!sim) return;
+    if (sim.mode !== lastMode) { lastMode = sim.mode; see(sim.mode); if (sim.mode === 'dream') { log.dreams++; for (const c of [...held]) key(c, false); } if (sim.mode === 'fakeWake') log.fakes++; }
+    if (sim.suspicion >= 1 && !log.t) { log.thrown++; }
+    if (sim.mode === 'dream') {
+      if (skill < 0.2) return;
+      move(innerWidth / 2 + h.game.dream.doorBearing() * innerWidth * 0.42, innerHeight / 2); key('KeyW', true); return;
+    }
+    if (sim.mode === 'fakeWake') {
+      // Sweep the room with clicks, like someone suspicious.
+      const c = document.getElementById('game'); const x = innerWidth * (0.08 + Math.random() * 0.84), y = innerHeight * (0.12 + Math.random() * 0.6);
+      c.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, bubbles: true })); wait = 2; return;
+    }
+    if (skill < 0.2) return;
+    const need = { L: sim.prof.x < 0.6, R: sim.prof.x > -0.6 }, watching = sim.prof.state === 'staring' || sim.prof.state === 'turning';
+    for (const [eye, code] of [['L', 'KeyQ'], ['R', 'KeyP']]) {
+      const other = eye === 'L' ? 'R' : 'L';
+      const want = watching ? need[eye] : sim.strain[eye] < 0.25 || (held.has(code) && sim.strain[eye] < 0.7) || sim.lid[other] < 0.3;
+      key(code, want && sim.strain[eye] < 0.92 && sim.cramp[eye] <= 0 && Math.random() < 0.6 + 0.4 * skill);
+    }
+    if (Math.abs(sim.neck) > 0.18) tap(sim.neck > 0 ? 'KeyW' : 'KeyO');
+    if (sim.sleep > 0.72 && !watching) tap('Space');
+  }, 50);
+  return log;
+};
