@@ -6,7 +6,7 @@ import { judgeRules, looksInjected } from '../src/ai/rules.js';
 declare const process: { env: Record<string, string | undefined> };
 export const config = { maxDuration: 10 };
 
-const DEADLINE_MS = 4800;
+const DEADLINE_MS = 6500;
 const MAX_BODY = 4000;
 const PER_MINUTE = 40; // a whole classroom can share one address
 /** Model calls per server per day, whoever asks. A public game must not be able to empty the account. */

@@ -21,7 +21,7 @@ export function createAI(deps: Partial<AIDeps> = {}): AI {
   const llm = deps.llm ?? createLlm();
   const embedder = deps.embedder ?? createWorkerEmbedder(allFacts().map((f) => f.fact));
   const reply = createReplies(deps.random);
-  const budget = deps.budgetMs ?? 5500;
+  const budget = deps.budgetMs ?? 7200;
 
   const local = (q: Question, rules: RuleResult, sim: Similarity | null): Judgement => {
     const score = sim ? guard(embeddingScore(sim, rules), rules) : guard(rules.score, rules);
