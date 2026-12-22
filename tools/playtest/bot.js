@@ -14,7 +14,9 @@ window.__bot = (opts = {}) => {
     const h = window.__half, sim = h.sim();
     if (wait > 0) { wait--; return; }
     const input = [...document.querySelectorAll('#ui input:not([type=range]):not([type=checkbox]), #ui textarea')].find((i) => visible(i));
-    if (input) {
+    const next = button(/^(Next question|Put the pen down|Collect the result)/);
+    if (next) { see('exam'); next.click(); wait = 6; return; }
+    if (input && !input.readOnly && button(/^(Answer|Hand it in)/)) {
       const q = document.querySelector('#ui').innerText; let a = answers.default ?? 'because the king moved the capital and gravity agreed';
       for (const k in answers) if (k !== 'default' && q.includes(k)) a = answers[k];
       see(sim ? 'question' : 'exam'); if (sim) log.asked.push(a);
