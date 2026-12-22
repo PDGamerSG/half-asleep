@@ -90,10 +90,10 @@ void main(){
   float w = (noise(vec2(uv.y * 3.0, time * 0.35)) - 0.5) * 0.05 + (noise(vec2(uv.y * 11.0, time * 0.6)) - 0.5) * 0.016;
   float differ = clamp(abs(lidL - lidR) * 1.4 + abs(dreamL - dreamR), 0.0, 1.0);
   float seam = 0.5 + w * differ;
-  float width = mix(0.09, 0.035, differ);
+  float width = mix(0.09, 0.022, differ);
   float m = smoothstep(seam - width, seam + width, uv.x);
   vec3 col = mix(L, R, m);
-  float line = exp(-pow((uv.x - seam) / 0.012, 2.0)) * abs(dreamL - dreamR);
+  float line = exp(-pow((uv.x - seam) / 0.007, 2.0)) * abs(dreamL - dreamR);
   col += line * vec3(1.0, 0.80, 0.52) * (0.28 + 0.25 * noise(vec2(uv.y * 24.0, time * 1.4)));
   gl_FragColor = vec4(col, 1.0);
 }`;
