@@ -1,0 +1,6 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #12100e; overscroll-behavior: none; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; opacity: 0; transition: opacity 0.9s ease-out; }
+.ready #game { opacity: 1; }
+#boot { position: fixed; inset: 0; display: grid; place-content: center; font: 500 18px/1.4 system-ui, sans-serif; color: #f6f0dc; transition: opacity 0.4s; pointer-events: none; }
+.ready #boot { opacity: 0; }
+.no-webgl { position: fixed; inset: 0; display: grid; place-content: center; padding: 2rem; max-width: 34rem; margin: auto; color: #f6f0dc; font: 500 18px/1.5 system-ui, sans-serif; }
