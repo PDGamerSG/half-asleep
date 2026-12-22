@@ -11,9 +11,9 @@ function wordmark(g: CanvasRenderingContext2D, x: number, y: number, size: numbe
   g.save();
   g.font = `${size}px ${HEAVY}`;
   g.lineJoin = 'round';
-  const put = (ch: string, face: string) => {
+  const put = (ch: string, face: string, a = 0) => {
     g.strokeStyle = '#10211f'; g.lineWidth = size * 0.1;
-    g.strokeText(ch, 0, size * 0.045);
+    g.strokeText(ch, Math.sin(a) * size * 0.05, Math.cos(a) * size * 0.05);
     g.fillStyle = face; g.fillText(ch, 0, 0);
   };
   g.translate(x, y);
@@ -25,7 +25,7 @@ function wordmark(g: CanvasRenderingContext2D, x: number, y: number, size: numbe
     const w = g.measureText(ch).width * 0.95;
     g.translate(w * Math.cos(a) + w * Math.sin(a) * Math.tan(Math.min(lean, 1.2)), 0);
     lean = a;
-    g.save(); g.rotate(a); g.translate(-w, 0); put(ch, '#ff9e7a'); g.restore();
+    g.save(); g.rotate(a); g.translate(-w, 0); put(ch, '#ff9e7a', a); g.restore();
   }
   g.restore();
 }

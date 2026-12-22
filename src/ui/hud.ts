@@ -142,7 +142,7 @@ export class Hud {
     this.lastCaption = text;
     const r = rng(text);
     this.words = text.split(' ').filter(Boolean).map((w, i) => ({ el: h('span', { style: `animation-delay:${i * 45}ms` }, `${w} `), at: 0.08 + r() * 0.8 }));
-    this.parts.caption.replaceChildren(...this.words.map((w) => w.el));
+    this.parts.caption.replaceChildren(h('span', { class: 'strip' }, ...this.words.map((w) => w.el)));
     this.parts.caption.hidden = !text;
   }
 

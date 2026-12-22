@@ -12,7 +12,7 @@ const CAP = SIZE * 0.72;
 const LEAN = [2, 6, 13, 25, 45, 90].map((d) => (d * Math.PI) / 180);
 const DARK = '#10211f';
 
-interface Letter { g: SVGGElement; w: number; a: number; v: number }
+interface Letter { g: SVGGElement; w: number; a: number; v: number; depth: { el: SVGTextElement; x: number; dy: number }[] }
 
 function measure(ch: string): { left: number; right: number } {
   const g = document.createElement('canvas').getContext('2d');
@@ -30,8 +30,9 @@ function letter(ch: string, face: string, side: string): Letter {
     el.textContent = ch;
     return el;
   };
-  const g = s('g', {}, t(13, DARK, DARK, 20), t(9, side, side, 3), t(4, side, side, 3), t(0, face, side, 0));
-  return { g, w: box.right - box.left, a: 0, v: 0 };
+  const layers = [t(14, DARK, DARK, 20), t(10, side, side, 3), t(5, side, side, 3)];
+  const depth = layers.map((el) => ({ el, x: -box.right, dy: Number(el.getAttribute('y')) }));
+  return { g: s('g', {}, ...layers, t(0, face, side, 0)), w: box.right - box.left, a: 0, v: 0, depth };
 }
 
 /** Positions of the toppled letters: each corner rests on the neighbour's back. */
@@ -41,6 +42,11 @@ function settle(letters: Letter[], left: number, squash: number): number {
   letters.forEach((l, i) => {
     x += (l.w * Math.cos(l.a) + l.w * Math.sin(l.a) * Math.tan(Math.min(prev, 1.2))) * 0.985 + (i ? (i === 5 ? -14 * Math.sin(l.a) : 7) : 0);
     prev = l.a;
+    // The thickness always falls straight down, whichever way the letter has.
+    for (const d of l.depth) {
+      d.el.setAttribute('x', (d.x + d.dy * Math.sin(l.a)).toFixed(1));
+      d.el.setAttribute('y', (d.dy * Math.cos(l.a)).toFixed(1));
+    }
     l.g.setAttribute('transform', `translate(${x.toFixed(1)} ${FLOOR}) scale(1 ${squash.toFixed(4)}) rotate(${((l.a * 180) / Math.PI).toFixed(2)})`);
   });
   return x;

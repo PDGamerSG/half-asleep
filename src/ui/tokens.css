@@ -59,3 +59,4 @@
 @keyframes ha-stamp { from { transform: rotate(4deg) scale(2.6); opacity: 0; } 70% { transform: rotate(-7deg) scale(.94); opacity: 1; } }
 @keyframes ha-in { from { transform: translateY(1.6em) rotate(.6deg); opacity: 0; } }
 .ha.still *, .ha.still *::before { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+.ha.still .toast { animation: none !important; }
