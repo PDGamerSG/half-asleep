@@ -248,7 +248,7 @@ export class Game {
 
   private async question(fact: Lecture['facts'][number], heard: number) {
     const sim = this.sim; if (!sim) return;
-    this.frozen = true; this.focusOn = true; this.prof.setState('asking'); this.audio.stopVoice();
+    this.frozen = true; this.focusOn = true; this.ui.showHud(false); this.prof.setState('asking'); this.audio.stopVoice();
     this.audio.say('attention', 'You. Third bench. Stand up.', 2.4); this.audio.play('gasp');
     const answer = await this.ui.ask({ fact, heard, seconds: 20 });
     this.ui.toast('He is considering this.', 'info'); this.audio.play('chalk', 0.4);
@@ -260,7 +260,7 @@ export class Game {
     if (j.verdict === 'bluff' || j.verdict === 'caught') { if (answer.trim()) this.lies.push(`${fact.question} "${answer.trim().slice(0, 90)}"`); if (this.lies.length > 6) this.lies.shift(); }
     if (j.verdict === 'caught') { this.prof.setState('angry'); this.audio.say('caught', 'Were you sleeping in my class?', 2.4); this.audio.play('laugh', 0.5); }
     else { this.audio.play('correct'); this.audio.say('good', 'Hm. Acceptable.', 1.6); }
-    await this.ui.verdict(j); this.focusOn = false;
+    await this.ui.verdict(j); this.focusOn = false; this.ui.showHud(true);
     if (this.sim !== sim) return;
     this.input.clear(); this.frozen = false; sim.applyJudgement(j); this.prof.setState(sim.prof.state);
   }
@@ -368,7 +368,7 @@ export class Game {
       cam.position.z -= 1.5 * f * near; cam.position.y += 0.16 * f;
       // Aim left of him so he owns the right side of the frame and the slate gets the left.
       const dx = profX - cam.position.x, dz = -5.4 - cam.position.z;
-      const yaw = Math.atan2(-dx, -dz) + (wide ? 0.27 : 0) * near;
+      const yaw = Math.atan2(-dx, -dz) + (wide ? Math.atan(0.74 * cam.aspect * Math.tan(THREE.MathUtils.degToRad((base - (front ? 6 : 24)) / 2))) : 0);
       cam.rotation.y += (yaw - cam.rotation.y) * f; cam.rotation.x += (Math.atan2(1.46 - cam.position.y, Math.hypot(dx, dz)) - (wide ? 0.05 : 0.2) - cam.rotation.x) * f; cam.rotation.z *= 1 - f;
       cam.fov = base - (front ? 6 : 24) * f; cam.updateProjectionMatrix();
     }
