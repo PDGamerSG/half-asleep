@@ -9,7 +9,7 @@ window.__bot = (opts = {}) => {
   const visible = (b) => b.offsetParent && !b.disabled && getComputedStyle(b).visibility !== 'hidden' && !b.closest('[inert]');
   const button = (re) => [...document.querySelectorAll('#ui button')].find((b) => visible(b) && re.test(b.innerText.trim()));
   const see = (name) => { if (log.screens[log.screens.length - 1] !== name) log.screens.push(name); };
-  let lastMode = '', wait = 0, block = 0;
+  let lastMode = '', wait = 0;
   const id = setInterval(() => {
     const h = window.__half, sim = h.sim();
     if (wait > 0) { wait--; return; }
@@ -21,16 +21,17 @@ window.__bot = (opts = {}) => {
       input.value = a; input.dispatchEvent(new Event('input', { bubbles: true })); wait = 6;
       button(/^(Answer|Hand it in)/)?.click(); return;
     }
-    if (button(/^Switch the phone off/)) { see('night'); block = 0; button(/^Switch the phone off/).click(); wait = 8; return; }
-    const picks = [...document.querySelectorAll('#ui button')].filter((b) => visible(b) && /^(Sleep|Reels|Assignment)$/.test(b.innerText.trim()));
-    if (picks.length >= 12 && block < 4) { const want = nights[block]; picks.slice(block * 3, block * 3 + 3).find((b) => b.innerText.trim() === want)?.click(); block++; wait = 2; return; }
+    if (button(/^Switch the phone off/)) { see('night'); button(/^Switch the phone off/).click(); wait = 8; return; }
+    const rows = [...document.querySelectorAll('#ui .block')].filter((r) => r.offsetParent);
+    const empty = rows.findIndex((r) => !r.querySelector('[aria-pressed=true]'));
+    if (empty >= 0) { [...rows[empty].querySelectorAll('button')].find((b) => b.innerText.trim() === nights[empty])?.click(); wait = 2; return; }
     if (skipToExam && button(/^Skip to Friday/)) { see('report'); button(/^Skip to Friday/).click(); wait = 8; return; }
     const go = button(/^(Go to class|Continue|Sit down|Tomorrow|Next question|Collect the result|Friday|Done|Back to)/);
     if (go) { const t = go.innerText.trim(); see(/Tomorrow|Friday|Done/.test(t) ? 'report' : /Sit down/.test(t) ? 'verdict' : /Go to|Continue/.test(t) ? 'title' : 'exam'); if (/Tomorrow|Friday|Done/.test(t)) log.days++; go.click(); wait = 8; return; }
     if (button(/^Repeat the week/)) { see('ending'); log.ended = true; log.text = document.querySelector('#ui').innerText.replace(/\s+/g, ' ').slice(0, 400); clearInterval(id); return; }
     if (!sim) return;
     if (sim.mode !== lastMode) { lastMode = sim.mode; see(sim.mode); if (sim.mode === 'dream') { log.dreams++; for (const c of [...held]) key(c, false); } if (sim.mode === 'fakeWake') log.fakes++; }
-    if (sim.suspicion >= 1 && !log.t) { log.thrown++; }
+    if (sim.suspicion >= 1 && sim !== log.last) { log.thrown++; Object.defineProperty(log, 'last', { value: sim, configurable: true, enumerable: false }); }
     if (sim.mode === 'dream') {
       if (skill < 0.2) return;
       move(innerWidth / 2 + h.game.dream.doorBearing() * innerWidth * 0.42, innerHeight / 2); key('KeyW', true); return;
