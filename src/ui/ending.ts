@@ -11,7 +11,7 @@ const p = (text: string) => h('p', {}, text);
 const grade = (e: EndingInfo) => h('div', { class: 'ring', role: 'img', 'aria-label': `Grade ${e.grade}` }, art(RED_RING), h('b', {}, e.grade), h('span', {}, `${Math.round(e.examPct)}%`));
 
 const stats = (e: EndingInfo): [string, string][] => [
-  ['Exam', `${Math.round(e.examPct)}%`], ['Hours slept this week', String(e.totalSleepBlocks * 2)], ['Class time spent dreaming', `${Math.round(e.dreamSeconds)} s`],
+  ['Exam', `${Math.round(e.examPct)}%${e.homework ? `, ${e.homework} of it for assignments` : ''}`], ['Hours slept this week', String(e.totalSleepBlocks * 2)], ['Class time spent dreaming', `${Math.round(e.dreamSeconds)} s`],
   ['Self-slaps', String(e.slaps)], ['Bluffs believed', String(e.bluffsWon)], ['Lectures survived', `${e.daysSurvived} of 4`],
 ];
 const table = (e: EndingInfo) => h('table', {}, h('tbody', {}, ...stats(e).map(([k, v]) => h('tr', {}, h('th', { scope: 'row' }, k), h('td', {}, v)))));

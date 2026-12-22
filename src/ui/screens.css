@@ -287,6 +287,7 @@
   .exam-paper header p { font-size: .93em; } .question h3 { font-size: 1.3em; }
 }
 @media (max-height: 520px) {
+  .leaf-omen { display: none; } .leaf-day { font-size: 24vh; }
   .viva { gap: .7em; } .viva .scrap { display: none; }
   .slate-face { min-height: 0; padding: .8em 1.6em 1.8em; gap: .5em; } .slate-face h2 { font-size: 1.5em; max-width: 24em; }
   .answer { flex-direction: row; }

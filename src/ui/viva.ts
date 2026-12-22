@@ -47,7 +47,7 @@ export function ask(layer: Layer, q: QuestionPrompt): Promise<string> {
       last = now;
       secs.textContent = String(Math.max(0, Math.ceil(left)));
       page.el.classList.toggle('hurry', left < 6);
-      if (left <= 0) end('');
+      if (left <= 0) end(input.value.trim()); // whatever you got out in time counts
     }, 200);
   });
 }

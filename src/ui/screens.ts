@@ -67,10 +67,10 @@ export async function howTo(layer: Layer): Promise<void> {
           item(cap('W') + cap('O'), 'Balance your head', 'Tap W to tip it left and O to tip it right. It weighs five kilos and wants the desk.'),
           item(cap('Space'), 'Slap yourself', 'Wakes you up. Everyone hears it.'),
           item('<svg viewBox="0 0 64 40"><path d="M4 8h56M4 20h56M4 32h56" stroke="#9db0e6" stroke-width="1.5"/><path d="M6 17q3-9 6 0t6 0t6 1t6 2q12 3 30 14" fill="none" stroke="#1f3fd1" stroke-width="2.4" stroke-linecap="round"/></svg>', 'Your notes are the score', 'What you hear gets written down. What you miss becomes a scribble. Friday\'s exam is on all of it.'),
-          item('<svg viewBox="0 0 64 40"><rect x="22" y="3" width="21" height="34" fill="#ff9e7a" stroke="#17302f" stroke-width="3"/><circle cx="38" cy="21" r="2" fill="#17302f"/></svg>', 'If you do fall asleep', 'Walk through the dream with WASD and the mouse, and find the door. If the classroom looks wrong afterwards, you are not awake. Click the wrong thing.')),
+          item('<svg viewBox="0 0 64 40"><rect x="22" y="3" width="21" height="34" fill="#ff9e7a" stroke="#17302f" stroke-width="3"/><circle cx="38" cy="21" r="2" fill="#17302f"/></svg>', 'If you do fall asleep', `${matchMedia('(pointer: coarse)').matches ? 'Hold Walk, drag to look around,' : 'Walk through the dream with WASD and the mouse,'} and find the door. If the classroom looks wrong afterwards, you are not awake. ${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} the wrong thing.`)),
         button('Understood', () => void page.close().then(resolve), 'btn', 'Enter')),
     ]);
-    page.el.querySelector<HTMLElement>('.btn')!.focus();
+    page.el.querySelector<HTMLElement>('.btn')!.focus({ preventScroll: true });
     page.el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); void page.close().then(resolve); } });
   });
 }

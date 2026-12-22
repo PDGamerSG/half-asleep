@@ -10,7 +10,7 @@ export type ReplyKind =
 export const BANK: Record<ReplyKind, string[]> = {
   silence: [
     'Silence. In thirty-one years, still the most common answer I receive.',
-    'Nothing. At least it was quick.',
+    'Nothing. I have had longer conversations with the chalk.',
     'I will write that down exactly as you said it.',
     'Your mouth opened. I had hopes.',
     'The fan has contributed more to this lecture than you have.',

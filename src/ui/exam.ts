@@ -59,6 +59,7 @@ export function exam(layer: Layer, items: ExamItem[], judge: (item: ExamItem, an
         const [j] = await Promise.all([
           answer ? judge(item, answer).catch((): Judgement => ({ score: 0, verdict: 'caught', reply: 'I could not read this.', source: 'rules' })) : Promise.resolve<Judgement>({ score: 0, verdict: 'caught', reply: 'An honest answer. No marks for honesty.', source: 'rules' }),
           wait(layer.still ? 100 : 650)]);
+        if (j.verdict === 'caught' && j.score < 0.3) j.score = 0; // no pity marks for noise
         answers.push({ item, answer, judgement: j });
         const got = Math.round(j.score * MARKS_EACH);
         tally.children[i].className = got >= 3 ? 'ok' : got ? 'part' : 'no';

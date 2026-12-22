@@ -1,7 +1,10 @@
+import { held } from '../ui/dom';
 import type { SimInput } from './sim';
 
 type Key = 'Q' | 'W' | 'O' | 'P' | 'Space';
 const typing = () => { const e = document.activeElement; return e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement; };
+
+const at = (e: PointerEvent) => ({ x: (e.clientX / innerWidth) * 2 - 1, y: -((e.clientY / innerHeight) * 2 - 1) });
 
 /** Keyboard, pointer and touch in one place. */
 export class Input {
@@ -9,6 +12,8 @@ export class Input {
   private touch = new Set<Key>();
   private slapQueued = false;
   pointer = { x: 0, y: 0 };
+  /** Where the last click landed. The pointer itself returns to the middle when a finger lifts. */
+  tap = { x: 0, y: 0 };
   clicked = false;
   onEscape: (() => void) | null = null;
   constructor(canvas: HTMLElement) {
@@ -19,11 +24,14 @@ export class Input {
       this.keys.add(e.code);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
-    addEventListener('blur', () => this.clear());
-    addEventListener('pointermove', (e) => { this.pointer.x = (e.clientX / innerWidth) * 2 - 1; this.pointer.y = -((e.clientY / innerHeight) * 2 - 1); });
-    canvas.addEventListener('pointerdown', (e) => { this.pointer.x = (e.clientX / innerWidth) * 2 - 1; this.pointer.y = -((e.clientY / innerHeight) * 2 - 1); this.clicked = true; });
+    addEventListener('blur', () => { this.clear(); this.keys.clear(); });
+    addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch' || e.target === canvas) this.pointer = at(e); });
+    // A lifted finger must stop turning the head.
+    for (const t of ['pointerup', 'pointercancel'] as const) addEventListener(t, (e) => { if (e.pointerType === 'touch' && e.target === canvas) this.pointer = { x: 0, y: 0 }; });
+    canvas.addEventListener('pointerdown', (e) => { this.pointer = at(e); this.tap = at(e); this.clicked = true; });
   }
-  clear() { this.keys.clear(); this.touch.clear(); this.slapQueued = false; this.clicked = false; }
+  /** Forgets everything except eyelid and neck keys that are physically still down: the browser will not report those again. */
+  clear() { this.keys = new Set(['KeyQ', 'KeyW', 'KeyO', 'KeyP'].filter((k) => held.has(k))); this.touch.clear(); this.slapQueued = false; this.clicked = false; }
   setTouch(key: Key, down: boolean) { if (down) { this.touch.add(key); if (key === 'Space') this.slapQueued = true; } else this.touch.delete(key); }
   private has(code: string, key?: Key) { return this.keys.has(code) || (!!key && this.touch.has(key)); }
   sim(eyes: SimInput['eyes']): SimInput {

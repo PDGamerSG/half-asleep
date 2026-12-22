@@ -89,7 +89,7 @@ export class Hud {
 
   private build() {
     const q = this.key('Q', 'KeyQ', 'Q'), w = this.key('W', 'KeyW', 'W'), o = this.key('O', 'KeyO', 'O'), p = this.key('P', 'KeyP', 'P');
-    const slap = this.key('Space', 'Space', 'Space: slap yourself');
+    const slap = this.key('Space', 'Space', matchMedia('(pointer: coarse)').matches ? 'Slap yourself' : 'Space: slap yourself');
     const eyeL = art(eyeSvg('ha-eye-l', '#5b3a22', false), 'lid-eye'), eyeR = art(eyeSvg('ha-eye-r', '#5b3a22', false), 'lid-eye');
     const neck = art(neckSvg, 'neck-art');
     const keys = h('div', { class: 'keys', 'aria-hidden': 'true' },
@@ -115,7 +115,7 @@ export class Hud {
     const plane = art(planeSvg, 'plane');
     const metres = h('b', {}, '');
     const cue = h('div', { class: 'dream-cue' }, plane, h('div', { class: 'cue-text' }, metres, h('span', { class: 'cue-how' }, 'WASD + mouse to walk. Find the door.')));
-    const off = h('p', { class: 'off-note' }, '...something is off. Click it.');
+    const off = h('p', { class: 'off-note' }, `...something is off. ${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} it.`);
     this.el.append(top, caption, keys, this.page.el, cue, off);
 
     const find = (box: HTMLElement, sel: string) => box.querySelector<SVGElement>(sel)!;

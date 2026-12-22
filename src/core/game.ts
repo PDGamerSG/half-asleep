@@ -17,7 +17,11 @@ import { LectureSim, mulberry, type SimEvent } from './sim';
 const damp = (a: number, b: number, rate: number, dt: number) => a + (b - a) * (1 - Math.exp(-rate * dt));
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const EXAM_DAY: Lecture = { id: 'physics', day: 5, dayName: 'Friday', title: 'Surprise exam', twist: 'exam', twistName: 'Surprise exam', twistHint: 'Open book. It is your own notebook. Good luck reading it.', facts: [] };
-const ANOMALIES: AnomalyId[] = ['clockBackwards', 'fishOutside', 'studentsFacingYou', 'fanUpsideDown', 'sixFingers', 'boardMirrored'];
+// The fish outside is left out: morning glare hides it.
+const ANOMALIES: AnomalyId[] = ['clockBackwards', 'studentsFacingYou', 'fanUpsideDown', 'sixFingers', 'boardMirrored'];
+/** From the front bench the other students and the clock are out of sight. */
+const FRONT_ANOMALIES: AnomalyId[] = ['boardMirrored', 'sixFingers', 'fanUpsideDown'];
+const TOUCH = matchMedia('(pointer: coarse)').matches;
 
 type Scene = 'title' | 'idle' | 'lecture' | 'exam';
 
@@ -164,7 +168,7 @@ export class Game {
     const best = parseInt(loadBest() ?? '-1', 10);
     if (examPct > best) saveBest(`${examPct}%`);
     this.scene = 'title'; this.audio.ambience('title');
-    const next = await this.ui.ending({ id: end.id, grade: end.grade, examPct, totalSleepBlocks: sleepBlocks, dreamSeconds: w.dreamSeconds, slaps: w.slaps, bluffsWon, daysSurvived: w.daysSurvived });
+    const next = await this.ui.ending({ id: end.id, grade: end.grade, examPct, homework: examPct - gradeExam(answers, 0), totalSleepBlocks: sleepBlocks, dreamSeconds: w.dreamSeconds, slaps: w.slaps, bluffsWon, daysSurvived: w.daysSurvived });
     if (next === 'again') await this.week(newWeek());
   }
 
@@ -213,7 +217,7 @@ export class Game {
     const a = this.audio, ui = this.ui, sim = this.sim!;
     switch (ev.type) {
       case 'fact': a.say(ev.fact.id, ev.fact.line, ev.fact.dur); this.classroom.writeBoard(this.lecture.title.split(':')[1]?.trim() ?? '', sim.notes.slice(-3).map((n) => n.text)); break;
-      case 'factDone': if (sim.factIndex === 2 && this.mateState === 'awake') { this.mateState = 'asleep'; ui.toast('Your benchmate is gone. Click to elbow them awake.', 'info'); a.play('snore', 0.5); } break;
+      case 'factDone': if (sim.factIndex === 2 && this.mateState === 'awake' && this.lecture.twist !== 'frontBench') { this.mateState = 'asleep'; ui.toast('Your benchmate is gone. ' + (TOUCH ? 'Tap' : 'Click') + ' to elbow them awake.', 'info'); a.play('snore', 0.5); } break;
       case 'question': void this.question(ev.fact, ev.heard); break;
       case 'prof': this.prof.setState(ev.state); if (ev.state === 'turning') a.play('suspicion', 0.6); if (ev.state === 'writing') a.play('chalk', 0.5); break;
       case 'cramp': a.play('cramp'); break;
@@ -232,21 +236,23 @@ export class Game {
         this.dream.enter(this.lecture.id, clamp01(0.2 + sim.dreams * 0.22), ++this.dreamSeed); break;
       case 'fakeWake':
         a.setDrowsy(0.12); a.ambience('classroom', this.lecture.id); a.play('fakeWake'); a.play('gasp', 0.8); this.e.flash = 1; this.shake = 0.6;
-        this.setAnomaly(this.fakes === 0 ? 'studentsFacingYou' : ANOMALIES[(this.dreamSeed + sim.dreams) % ANOMALIES.length]); this.input.clear();
-        if (this.fakes++ < 2) ui.toast('Your eyes stay open by themselves. Suspicious. Click what is wrong here.', 'info');
+        const pool = this.lecture.twist === 'frontBench' ? FRONT_ANOMALIES : ANOMALIES;
+        this.setAnomaly(this.fakes > 0 ? pool[(this.dreamSeed + sim.dreams) % pool.length] : pool === ANOMALIES ? 'studentsFacingYou' : 'boardMirrored'); this.input.clear();
+        if (this.fakes++ < 2) ui.toast('Your eyes stay open by themselves. Suspicious. ' + (TOUCH ? 'Tap' : 'Click') + ' what is wrong here.', 'info');
         this.dream.enter(this.lecture.id, clamp01(0.3 + sim.dreams * 0.2), ++this.dreamSeed); break;
       case 'sinkBack': a.setDrowsy(1); a.ambience('dream', this.lecture.id); this.setAnomaly(null); ui.toast('You never woke up.', 'bad'); break;
-      case 'busted': this.frozen = true; this.focusOn = true; a.stopVoice(); a.say('out', 'Get out.', 1.5); a.play('caught'); this.prof.setState('angry'); ui.toast('GET OUT. Space: pretend that never happened.', 'bad'); this.offerRetry(); break;
+      case 'busted': this.frozen = true; this.focusOn = true; a.stopVoice(); a.say('out', 'Get out.', 1.5); a.play('caught'); this.prof.setState('angry'); ui.toast(`GET OUT. ${TOUCH ? 'Tap' : 'Space'}: pretend that never happened.`, 'bad'); this.offerRetry(); break;
       case 'bell': this.frozen = true; a.play('bell'); ui.toast('The bell. You lived.', 'good'); setTimeout(() => this.lecturePromise?.('bell'), 1700); break;
     }
   }
 
   /** Failure should cost a second, not a menu. */
   private offerRetry() {
-    const done = (why: 'retry' | 'busted') => { removeEventListener('keydown', key); clearTimeout(timer); this.lecturePromise?.(why); };
+    const done = (why: 'retry' | 'busted') => { removeEventListener('keydown', key); removeEventListener('pointerdown', tap); clearTimeout(timer); this.lecturePromise?.(why); };
     const key = (e: KeyboardEvent) => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); done('retry'); } };
+    const tap = (e: PointerEvent) => { if (e.pointerType === 'touch') done('retry'); };
     const timer = setTimeout(() => done('busted'), 4200);
-    setTimeout(() => addEventListener('keydown', key), 350);
+    setTimeout(() => { addEventListener('keydown', key); addEventListener('pointerdown', tap); }, 350);
   }
 
   private async question(fact: Lecture['facts'][number], heard: number) {
@@ -317,7 +323,7 @@ export class Game {
 
   private clicks(sim: LectureSim) {
     if (!this.input.takeClick() || sim.mode === 'dream') return;
-    this.ndc.set(this.input.pointer.x, this.input.pointer.y); this.ray.setFromCamera(this.ndc, this.camera);
+    this.ndc.set(this.input.tap.x, this.input.tap.y); this.ray.setFromCamera(this.ndc, this.camera);
     if (sim.mode === 'fakeWake') { if (this.hitAnomaly()) sim.spotAnomaly(); else this.ui.toast('That looks normal. Does it?', 'info'); return; }
     if (this.mateState === 'asleep') {
       this.mateBox.setFromObject(this.mate.group).expandByScalar(0.12);

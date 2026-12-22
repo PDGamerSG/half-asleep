@@ -184,6 +184,8 @@ export interface ExamAnswer { item: ExamItem; answer: string; judgement: Judgeme
 export type EndingId = 'topper' | 'larper' | 'dean' | 'scraped' | 'rested';
 export interface EndingInfo {
   id: EndingId; grade: string; examPct: number;
+  /** How much of examPct came from assignments done at night. */
+  homework?: number;
   totalSleepBlocks: number; dreamSeconds: number; slaps: number; bluffsWon: number; daysSurvived: number;
 }
 
