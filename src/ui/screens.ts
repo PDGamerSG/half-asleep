@@ -39,17 +39,16 @@ const OMENS = [
   'Good for: remembering. Bad for: starting now.',
 ];
 
-export async function dayCard(layer: Layer, lec: Lecture, daily: boolean): Promise<void> {
-  const subtitle = daily ? 'You slept 0 hours. It was all reels. Stay awake until the bell.'
-    : lec.day === 1 ? 'You slept 2 hours. The rest was reels. Stay awake until the bell.' : '';
+export async function dayCard(layer: Layer, lec: Lecture, level: number): Promise<void> {
+  const subtitle = level === 1 ? 'You slept 2 hours. The rest was reels. Stay awake until the bell.' : '';
   const leaf = h('div', { class: 'leaf' },
-    h('div', { class: 'leaf-top' }, h('span', {}, 'December'), h('span', {}, '8:00 AM')),
+    h('div', { class: 'leaf-top' }, h('span', {}, `Level ${level} of 8`), h('span', {}, level === 4 ? '3:00 AM' : '8:00 AM')),
     h('div', { class: 'leaf-day' }, lec.dayName),
     h('div', { class: 'leaf-lecture' }, lec.title),
     subtitle ? h('p', { class: 'leaf-sub' }, subtitle) : null,
     h('div', { class: 'leaf-twist' }, h('b', {}, lec.twistName), h('p', {}, lec.twistHint)),
     h('p', { class: 'leaf-omen' }, OMENS[lec.day - 1] ?? OMENS[0]));
-  const page = layer.open('daycard', `${lec.dayName}, 8 AM. ${lec.title}. ${subtitle} ${lec.twistName}. ${lec.twistHint}`, [
+  const page = layer.open('daycard', `Level ${level}. ${lec.dayName}. ${lec.title}. ${subtitle} ${lec.twistName}. ${lec.twistHint}`, [
     h('div', { class: 'leaf under' }), leaf, h('div', { class: 'binding' })]);
   await dismissed(page.el, subtitle ? 3200 : 2300, 300);
   await page.close();

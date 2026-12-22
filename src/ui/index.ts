@@ -18,6 +18,7 @@ import { Layer } from './layer';
 import { night } from './night';
 import { report } from './report';
 import { h } from './dom';
+import { levelClear } from './levelclear';
 import { raceEnd } from './raceend';
 import { title } from './retro';
 import { dayCard, howTo, pause, settingsPage } from './screens';
@@ -41,7 +42,6 @@ export const createUI: CreateUI = (root) => {
   const listeners: ((s: Settings) => void)[] = [];
   const hud = new Hud();
   const toasts = new Toasts();
-  let daily = false;
   let yesterday: DayReport | null = null;
   const coach = h('div', { class: 'coach', role: 'status', hidden: true });
   root.append(hud.el, toasts.el, coach);
@@ -73,19 +73,19 @@ export const createUI: CreateUI = (root) => {
     title: async (info) => {
       await fonts;
       const pick = await title(layer, info, () => settingsPage(layer, changed));
-      if (pick === 'start') await howTo(layer);
-      daily = pick === 'daily';
+      if (pick === 'start' || pick === 1) await howTo(layer);
       yesterday = null;
       return pick;
     },
     howTo: () => howTo(layer),
     night: async (day, dayName) => { await fonts; return night(layer, day, dayName, yesterday); },
-    dayCard: (lecture) => dayCard(layer, lecture, daily),
+    dayCard: (lecture, level) => dayCard(layer, lecture, level),
+    levelClear: (r) => levelClear(layer, r),
     showHud: (on) => { hud.show(on); if (!on) toasts.clear(); },
     hud: (state) => hud.update(state),
     ask: (q) => ask(layer, q),
     verdict: (j) => verdict(layer, j),
-    report: async (r, canSkip) => { await fonts; yesterday = r; return report(layer, r, canSkip, daily); },
+    report: async (r, canSkip) => { await fonts; yesterday = r; return report(layer, r, canSkip); },
     exam: async (items, judge, notes) => { await fonts; return exam(layer, items, judge, notes); },
     ending: async (e) => { await fonts; return ending(layer, e); },
     coach: (text, small) => {

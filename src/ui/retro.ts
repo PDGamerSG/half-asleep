@@ -1,11 +1,12 @@
 /** The homepage of a college that last paid its web designer in 1999. */
-import type { Day, UI } from '../contracts';
+import { LEVELS } from '../content/levels';
+import type { UI } from '../contracts';
 import { arrowNav, h } from './dom';
 import { type Layer } from './layer';
+import { starRow } from './levelclear';
 import { howTo } from './screens';
 import { createWordmark } from './wordmark';
 
-const DAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 type Pick = Awaited<ReturnType<UI['title']>>;
 
 /** Pixel art from strings: one character is one pixel. */
@@ -15,6 +16,7 @@ function pixels(rows: string[], colours: Record<string, string>, cls: string): H
   return c;
 }
 const MOON = ['....yyyyy...', '..yyyyww....', '.yyyyw......', '.yyyy.......', 'yyyyy.......', 'yyyyy.......', 'yyyyy.......', 'yoyyyy....y.', '.yoyyyyyyyy.', '.yooyyyyyyy.', '..yyoooyyy..', '....yyyyy...'];
+const LOCK = ['..yyyy..', '.y....y.', '.y....y.', 'yyyyyyyy', 'yyykkyyy', 'yyykkyyy', 'yyyyyyyy'];
 const Z = ['ppppp', '...pp', '..pp.', '.pp..', 'ppppp'];
 const CLOCK = ['.r..........r.', 'rrr.kkkkkk.rrr', '.rkkwwwwwwkkr.', '.kwwwwkwwwwwk.', 'kwwwwwkwwwwwwk', 'kwwwwwkwwwwwwk', 'kwwwwwkkkkwwwk', 'kwwwwwwwwwwwwk', 'kwwwwwwwwwwwwk', '.kwwwwwwwwwwk.', '.kkkwwwwwwkkk.', '.kk.kkkkkk.kk.'];
 
@@ -39,27 +41,32 @@ export function title(layer: Layer, info: Parameters<UI['title']>[0], openSettin
     const mark = createWordmark(layer.still), stars = sky(layer.still);
     const pick = (choice: Pick) => { removeEventListener('keydown', onKey, true); void page.close().then(() => { mark.stop(); stars.stop(); }); resolve(choice); };
     const play = (label: string, act: () => void, key?: string) => h('button', { type: 'button', class: 'play', onclick: act }, `${label} >>`, key ? h('kbd', {}, key) : null);
-    const start = info.hasSave ? play('CONTINUE', () => pick('continue'), 'Enter') : play('GO 2 CLASS', () => pick('start'), 'Enter');
+    const start = info.saveLevel ? play(`LEVEL ${info.saveLevel}`, () => pick('continue'), 'Enter') : play('GO 2 CLASS', () => pick('start'), 'Enter');
     const link = (label: string, act: () => void) => h('li', {}, h('button', { type: 'button', class: 'weblink', onclick: act }, label));
-    const card = (tag: string, tone: string, img: string, name: string, lines: string[], ...actions: (HTMLElement | null)[]) =>
-      h('article', { class: 'zone' }, h('div', { class: 'shot' }, h('img', { src: `${import.meta.env.BASE_URL}home/${img}.jpg`, alt: '', width: 480, height: 270 }), h('b', { class: `burst ${tone}` }, tag)),
-        h('div', { class: 'zone-text' }, h('h2', {}, name), ...lines.map((l) => h('p', {}, l)), h('div', { class: 'zone-go' }, ...actions)));
+    const pic = (img: string, w: number, ht: number) => h('img', { src: `${import.meta.env.BASE_URL}home/${img}.jpg`, alt: '', width: w, height: ht });
+    const tile = (l: (typeof LEVELS)[number]) => {
+      const shut = l.n > info.open, now = l.n === (info.saveLevel ?? 1), got = info.stars[l.n - 1] ?? 0;
+      return h('li', {}, h('button', { type: 'button', class: `level${shut ? ' shut' : ''}${now ? ' now' : ''}`, disabled: shut, 'aria-label': `Level ${l.n}, ${l.name}. ${shut ? 'Locked.' : l.goal}`, onclick: () => pick(l.n) },
+        pic(l.img, 480, 270), h('b', {}, String(l.n)), shut ? pixels(LOCK, { y: '#fff04a', k: '#1c1163' }, 'lock') : null, h('span', { class: 'level-name' }, l.name), h('small', {}, l.goal), shut ? h('span', { class: 'stars' }, 'LOCKED') : starRow(got)));
+    };
     const marquee = ['WELCOME 2 THE 8 AM LECTURE!!!', 'ATTENDANCE IS COMPULSORY', 'CONSCIOUSNESS IS OPTIONAL', 'NO RUNNING IN THE CORRIDOR', 'EXAM ON FRIDAY :('];
     const strip = () => h('span', {}, ...marquee.flatMap((m) => [h('i', {}, '★'), m]));
     const menu = h('nav', { class: 'panel side', 'aria-label': 'Main menu' }, h('h3', {}, 'MAIN MENU'),
-      h('ul', {}, info.hasSave ? link('Start from Monday', () => pick('start')) : null, link('What do I do?', () => void howTo(layer)), link('Washroom Derby', () => pick('race')), link('Daily lecture', () => pick('daily')), link('Settings', () => void openSettings())),
+      h('ul', {}, info.saveLevel ? link('Start again', () => pick('start')) : null, link('What do I do?', () => void howTo(layer)), link('Settings', () => void openSettings()), info.open < 8 ? link('Unlock all levels', () => { info.unlock(); info.open = 8; map.replaceChildren(...LEVELS.map(tile)); }) : null),
       h('div', { class: 'widget' }, pixels(CLOCK, { r: '#ff4f5e', k: '#2b2350', w: '#f6f7ff' }, 'clock'), h('p', {}, 'Hours slept'), h('p', { class: 'lcd' }, '0000002')),
       info.best || info.raceBest ? h('div', { class: 'widget' }, h('p', {}, 'Your records'), info.best ? h('p', { class: 'lcd' }, `EXAM ${info.best}`) : null, info.raceBest ? h('p', { class: 'lcd' }, `RACE ${info.raceBest}s`) : null) : null);
-    const games = h('section', { class: 'panel games' }, h('h3', {}, h('span', {}, '★ THE CLASS ZONE ★'), h('small', {}, 'FREE 4 STUDENTS')),
-      card('8 AM!', 'hot', 'week', 'Half-Asleep: The Week', info.hasSave && info.saveDay ? [`${DAYS[info.saveDay as Day]} is waiting.`, 'So is he.'] : ['Five days. Two eyelids.', 'Can you stay awake for 60 seconds?'], start),
-      card('L8!', 'new', 'race', 'Washroom Derby', ['Thrown out of class?', 'Race back on a chair with wheels.'], play('RACE', () => pick('race'))),
-      card('2DAY!', 'day', 'dream', 'Daily Lecture', ['Zero hours of sleep.', 'Same lecture for everyone on Earth.'], play('SUFFER', () => pick('daily'))));
-    arrowNav(menu); arrowNav(games);
+    const total = info.stars.reduce((n, x) => n + x, 0), saved = info.saveLevel ? LEVELS[info.saveLevel - 1]! : null;
+    const map = h('ol', { class: 'levels' }, ...LEVELS.map(tile));
+    const game = h('section', { class: 'panel games' }, h('h3', {}, h('span', {}, '★ 1 WEEK, 8 LEVELS ★'), h('small', {}, `${total}/24 STARS`)),
+      h('div', { class: 'hero' }, h('div', { class: 'shot' }, pic('hero', 760, 428), h('b', { class: 'burst hot' }, '8 AM!')),
+        h('div', { class: 'zone-text' }, h('h2', {}, saved ? `${saved.name} is waiting.` : 'Survive one week of 8 AM lectures'),
+          h('p', {}, saved ? `${saved.goal}.` : 'You slept two hours. Hold your own eyelids open.'), h('div', { class: 'zone-go' }, start))), map);
+    arrowNav(menu); arrowNav(map);
     const page = layer.open('title retro', 'Half-Asleep, home page', [stars.el,
       h('div', { class: 'site' },
         h('header', {}, pixels(MOON, { y: '#ffe44d', w: '#fff8c4', o: '#f0a92e' }, 'moon'), mark.el, h('div', { class: 'zs', 'aria-hidden': 'true' }, ...[0, 1, 2].map((i) => pixels(Z, { p: ['#8ff4ff', '#ff9ee0', '#c3a6ff'][i]! }, `z z${i}`)))),
         h('div', { class: 'marquee' }, h('div', {}, strip(), strip())),
-        h('div', { class: 'cols' }, menu, games),
+        h('div', { class: 'cols' }, menu, game),
         h('footer', {}, 'Best viewed with 1 eye open ★ This page has been under construction since 1999')),
     ], start);
     const onKey = (e: KeyboardEvent) => {

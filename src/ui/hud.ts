@@ -114,8 +114,8 @@ export class Hud {
 
     const caption = h('p', { class: 'caption' });
     const plane = art(planeSvg, 'plane');
-    const metres = h('b', {}, '');
-    const cue = h('div', { class: 'dream-cue' }, plane, h('div', { class: 'cue-text' }, metres, h('span', { class: 'cue-how' }, matchMedia('(pointer: coarse)').matches ? 'Steer with the eye buttons' : 'Steer with the arrow keys or the mouse')));
+    const metres = h('b', {}, ''), alarm = h('span', { class: 'cue-alarm' });
+    const cue = h('div', { class: 'dream-cue' }, plane, h('div', { class: 'cue-text' }, alarm, metres, h('span', { class: 'cue-how' }, matchMedia('(pointer: coarse)').matches ? 'Steer with the eye buttons' : 'Steer with the arrow keys or the mouse')));
     const off = h('p', { class: 'off-note' }, `...something is off. ${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} it.`);
     this.el.append(top, caption, keys, this.page.el, cue, off);
 
@@ -132,7 +132,7 @@ export class Hud {
       pillow: move(pillow), fill: move(find(pillow, '.fill')), sleepText: say(sleepText),
       profLid: move(find(profEye, '.lid')), veins: fade(find(profEye, '.veins')), profEye: move(profEye), profText: say(profText), profBad: flag(profText, 'bad'),
       pass: flag(pass.el, 'unseen'), clock: say(clock), marker: move(marker), caption,
-      plane: move(plane), metres: say(metres),
+      plane: move(plane), metres: say(metres), alarm: say(alarm),
       mode: cached<string>((v) => { this.el.dataset.mode = v; }),
       off: flag(this.el, 'is-off'),
       heading: cached<number>((d) => { const l = lectureForDay(d); this.page.setHeading(d > 4 ? 'Friday: the exam' : `${l.dayName.slice(0, 3)}, ${l.title}`); }),
@@ -180,6 +180,7 @@ export class Hud {
       // doorBearing: positive is to the right of where you look.
       v.plane(`rotate(${((st.doorBearing * 180) / Math.PI).toFixed(0)}deg)`);
       v.metres(st.pagesLeft ? `Lost note, ${Math.round(st.doorDistance)} m. ${st.pagesLeft} to go.` : st.doorDistance < 3 ? 'Door. Right there.' : `Door, ${Math.round(st.doorDistance)} m`);
+      v.alarm(st.alarm === undefined ? '' : `Alarm in ${Math.ceil(st.alarm)}`);
       return;
     }
 

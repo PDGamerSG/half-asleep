@@ -112,7 +112,7 @@ export interface DreamView {
   camera: THREE.PerspectiveCamera;
   ready: Promise<void>;
   /** depth 0..1: deeper is stranger and puts the door farther away. seed varies the layout. */
-  enter(theme: LectureId, depth: number, seed: number): void;
+  enter(theme: LectureId, depth: number, seed: number, pages?: number): void;
   /** Player controlled only when `input` is not null; otherwise the camera drifts forward gently. */
   update(dt: number, time: number, input: DreamInput | null): void;
   /** Distance in metres to the wake-up door. */
@@ -160,6 +160,8 @@ export interface HudState {
   doorDistance: number;
   /** Lost notes to catch before the door opens. */
   pagesLeft?: number;
+  /** Seconds until the alarm ends a dream level. */
+  alarm?: number;
   day: Day;
   /** First lecture only: which HUD groups to show yet. All true otherwise. */
   reveal: { neck: boolean; slap: boolean; notes: boolean };
@@ -185,6 +187,7 @@ export interface Judgement {
 export interface DayReport {
   day: Day; dayName: string; lectureTitle: string;
   survived: boolean;
+  level?: number; stars?: number;
   /** Why it ended, when it ended early. */
   reason: string;
   heardPct: number; dreamSeconds: number; slaps: number; bluffs: number; suspicionPeak: number;
@@ -205,12 +208,13 @@ export interface Settings { volume: number; captions: boolean; reducedMotion: bo
 
 export interface UI {
   /** Title over the live 3D scene. Resolves with what the player picked. */
-  title(info: { hasSave: boolean; saveDay: Day | null; best: string | null; raceBest: string | null }): Promise<'start' | 'continue' | 'daily' | 'race'>;
+  title(info: { saveLevel: number | null; best: string | null; raceBest: string | null; open: number; stars: number[]; unlock(): void }): Promise<'start' | 'continue' | number>;
   howTo(): Promise<void>;
   /** Night before: fill four 2-hour blocks, 11 PM to 7 AM. */
   night(day: Day, dayName: string): Promise<NightResult>;
   /** Short day card: "MONDAY 8:00 AM / Physics / twist". */
-  dayCard(lecture: Lecture): Promise<void>;
+  dayCard(lecture: Lecture, level: number): Promise<void>;
+  levelClear(r: { level: number; stars: number; title: string; line: string; joke: string; next: string }): Promise<'again' | 'on'>;
   showHud(on: boolean): void;
   hud(state: HudState): void;
   /** Resolves with the typed text, or '' on timeout. */
@@ -219,7 +223,8 @@ export interface UI {
   /** Short floating message, for example "CRAMP!" or "He is looking". */
   /** One instruction that stays until it is done. `keys` in [brackets] are drawn as keys. Null hides it. */
   coach(text: string | null, small?: string): void;
-  raceEnd(r: { place: number; time: number; won: boolean; best: boolean; kicked: boolean }): Promise<'again' | 'on'>;
+  /** The door closed before you got back. */
+  raceEnd(r: { place: number; time: number }): Promise<'again' | 'on'>;
   toast(text: string, tone?: 'info' | 'bad' | 'good'): void;
   /** 'exam' skips straight to Friday. Offer it from Monday on, on every report before Thursday. */
   report(r: DayReport, canSkip: boolean): Promise<'next' | 'exam'>;

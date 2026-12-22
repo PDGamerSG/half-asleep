@@ -23,21 +23,24 @@ An open eye sees the classroom. A closed eye sees a dream. The screen splits dow
 - **Did you really wake up?** Sometimes the classroom you wake in is wrong. The professor has six fingers, or everybody is facing you. Click what is wrong, or sink deeper.
 - **He sees the eye on his side.** If he stands on your left, keep the left one open. (On Monday any open eye will do.)
 
-## A week, not a level
+## One week, eight levels
 
-| Day | Lecture | What changes |
+| Level | Day | You have to |
 |---|---|---|
-| Monday | Physics: falling | A short lesson, then your eyelids are your problem |
-| Tuesday | History: big decisions | The fan is slow and warm |
-| Wednesday | Biology: sleep | You are in the front bench |
-| Thursday | Astronomy: the dark | The projector is on and the lights are off |
-| Friday | Surprise exam | Open book. The book is your own notes |
+| 1. First lecture | Monday, physics | Stay awake. A short lesson, then your eyelids are your problem |
+| 2. Overslept | Tuesday, 7:58 AM | Race down the corridor to Room 8. The first two are on time |
+| 3. Warm room | Tuesday, history | Keep open the eye on his side of the room |
+| 4. Deep sleep | Tuesday night | Catch five lost notes and get out of the dream before the alarm |
+| 5. Front bench | Wednesday, biology | Hold your head up as well |
+| 6. Late again | Thursday, 7:59 AM | Beat faster chairs |
+| 7. Lights off | Thursday, astronomy | Survive the dark with the projector on |
+| 8. Surprise exam | Friday | Read your own notes. It is an open book, and you wrote it |
 
-Between days you spend the night on your phone: sleep, reels or the assignment. Sleep makes your eyelids lighter. Reels make you a better bluffer. The assignment gives you marks.
+Each level gives up to three stars, and finishing one opens the next, even with no stars. "Unlock all levels" on the home page opens everything. If you are late in level 2 or 6, he is already watching you when the lecture starts.
+
+Between days you spend the night on your phone: sleep, reels or the assignment. Sleep makes your eyelids lighter and the race easier. Reels make you a better bluffer. The assignment gives you marks.
 
 What you hear is written in your notebook. What you miss turns into a scribble. **Friday's exam is built mostly from the lines you slept through.** There are five endings.
-
-There is also a daily lecture, which is the same for everyone, and the Washroom Derby, which is the corridor race on its own.
 
 ## What the AI does
 

@@ -9,6 +9,9 @@ const scenarios = {
   week: { opts: { answers: right }, speed: 8 },
   offline: { opts: { skipToExam: true }, speed: 8, block: /huggingface|api\/professor|mediapipe|googleapis/ },
   asleep: { opts: { skill: 0, nights: ['Reels', 'Reels', 'Reels', 'Reels'] }, speed: 14 },
+  // The second half of the week, so both halves can run side by side.
+  week2: { opts: { answers: right }, speed: 8, from: 5, day: 3 },
+  asleep2: { opts: { skill: 0, nights: ['Reels', 'Reels', 'Reels', 'Reels'] }, speed: 14, from: 5, day: 3 },
   rested: { opts: { nights: ['Sleep', 'Sleep', 'Sleep', 'Sleep'], answers: right }, speed: 8 },
   phone: { opts: { skipToExam: true }, speed: 8, device: devices['iPhone 14'] },
 };
@@ -20,6 +23,7 @@ await Promise.all(Object.entries(scenarios).filter(([n]) => !only.length || only
   page.on('pageerror', (e) => errors.push(String(e.stack ?? e).slice(0, 300)));
   page.on('response', (r) => { if (r.status() >= 400 && !/api\/professor/.test(r.url())) errors.push(r.status() + ' ' + r.url()); });
   if (s.block) await page.route(s.block, (r) => r.abort());
+  if (s.from) await page.addInitScript(([level, day]) => { if (!localStorage.getItem('half-asleep:week')) localStorage.setItem('half-asleep:week', JSON.stringify({ v: 1, seed: 7, day, level, late: false, notes: [], nights: [], lies: [] })); }, [s.from, s.day]);
   const t0 = Date.now(); await page.goto(url + '/?debug'); await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 30000 }); const boot = Date.now() - t0;
   await page.addScriptTag({ content: bot });
   await page.evaluate(([o, sp]) => { window.__half.game.speed = sp; window.__log = window.__bot(o); }, [s.opts, s.speed]);
@@ -30,7 +34,7 @@ await Promise.all(Object.entries(scenarios).filter(([n]) => !only.length || only
     if (st.end) break; await page.waitForTimeout(250);
   }
   const log = await page.evaluate(() => window.__log); const ok = log.ended && !errors.length; if (!ok) failed++;
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${name} boot=${boot}ms ${((Date.now() - t0) / 1000).toFixed(0)}s days=${log.days} dreams=${log.dreams} fakes=${log.fakes} asked=${log.asked.length}\n  ${log.screens.join(' > ').slice(0, 500)}\n  ${log.text ?? '(no ending)'}\n  errors: ${[...new Set(errors)].slice(0, 5).join(' | ') || 'none'}`);
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name} boot=${boot}ms ${((Date.now() - t0) / 1000).toFixed(0)}s days=${log.days} dreams=${log.dreams} fakes=${log.fakes} asked=${log.asked.length}\n  ${log.screens.join(' > ').slice(0, 500)}\n  ${log.text ?? '(no ending)'}\n  levels: ${(log.levels ?? []).join(' | ')}\n  errors: ${[...new Set(errors)].slice(0, 5).join(' | ') || 'none'}`);
   await ctx.close();
 }));
 await browser.close(); process.exit(failed ? 1 : 0);

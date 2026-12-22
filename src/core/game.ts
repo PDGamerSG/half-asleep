@@ -12,7 +12,8 @@ import { Compositor, type EyeUniforms } from './compositor';
 import { ContactShadows } from './contact';
 import { buildExam, gradeExam, pickEnding } from './exam';
 import { Input } from './input';
-import { loadBest, loadRaceBest, loadWeek, newWeek, saveBest, saveRaceBest, saveWeek, type WeekState } from './save';
+import { CARDS, dreamStars, examStars, lectureStars, LEVELS, raceStars, type Level } from '../content/levels';
+import { finishLevel, loadBest, loadProgress, loadRaceBest, loadWeek, newWeek, openAll, saveBest, saveRaceBest, saveWeek, type WeekState } from './save';
 import { LectureSim, mulberry, type SimEvent } from './sim';
 
 const damp = (a: number, b: number, rate: number, dt: number) => a + (b - a) * (1 - Math.exp(-rate * dt));
@@ -24,7 +25,8 @@ const ANOMALIES: AnomalyId[] = ['clockBackwards', 'studentsFacingYou', 'fanUpsid
 const FRONT_ANOMALIES: AnomalyId[] = ['boardMirrored', 'sixFingers', 'fanUpsideDown'];
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 
-type Scene = 'title' | 'idle' | 'lecture' | 'exam' | 'race';
+type Scene = 'title' | 'idle' | 'lecture' | 'exam' | 'race' | 'dream';
+const ALARM = 45;
 
 export class Game {
   private renderer: THREE.WebGLRenderer;
@@ -58,7 +60,7 @@ export class Game {
   private mateBox = new THREE.Box3();
   private dreamTalk = 0;
   readonly race: Race;
-  private races = 0; private passUsed = false; private lessons = new Set<string>(); private live = 0; private lessonTurn = 0;
+  private races = 0; private passUsed = false; private lessons = new Set<string>(); private live = 0; private lessonTurn = 0; private nap: { t: number; got: number; done: (out: boolean) => void } | null = null;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
@@ -106,12 +108,10 @@ export class Game {
     this.ai.warmUp();
     for (;;) {
       this.setTitle();
-      const save = loadWeek();
-      const pick = await this.ui.title({ hasSave: !!save, saveDay: save?.day ?? null, best: loadBest(), raceBest: loadRaceBest()?.toFixed(1) ?? null });
+      const save = loadWeek(), pick = await this.ui.title({ saveLevel: save?.level ?? null, best: loadBest(), raceBest: loadRaceBest()?.toFixed(1) ?? null, ...loadProgress(), unlock: openAll });
       this.audio.unlock();
-      if (pick === 'daily') await this.daily();
-      else if (pick === 'race') await this.derby();
-      else await this.week(pick === 'continue' && save ? save : newWeek());
+      if (typeof pick !== 'number' || pick === save?.level) await this.week(pick !== 'start' && save ? save : newWeek());
+      else await this.week({ ...newWeek(), level: pick, day: LEVELS[pick - 1]!.day }, true);
     }
   }
 
@@ -128,35 +128,41 @@ export class Game {
   }
 
   /* ---------- week ---------- */
-  private async week(w: WeekState) {
+  private async week(w: WeekState, jumped = false) {
     this.lies = w.lies;
-    while (w.day <= 4) {
-      const lec = lectureForDay(w.day);
+    for (; ; jumped = false) {
+      const level = LEVELS[w.level - 1]!;
+      w.day = level.day; saveWeek(w);
       // Monday starts in the chair. The phone, and the choice, arrive once you know what sleep is worth.
-      const night: NightResult = w.day === 1 ? { blocks: ['sleep', 'reels', 'reels', 'reels'] } : await this.night(w.day, lec.dayName);
-      w.nights[w.day - 1] = night.blocks;
-      const r = await this.playLecture(lec, night, w.seed + w.day * 101, w.mateHelps);
-      if (!r) { saveWeek(w); return; }
-      w.notes.push(...r.report.notes); w.dreamSeconds += r.report.dreamSeconds; w.slaps += r.report.slaps; w.bluffsWon += r.report.bluffs;
-      w.mateHelps = this.mateState !== 'ignored';
-      if (r.report.survived) w.daysSurvived++; else w.thrownOut++;
-      this.scene = 'idle';
-      const next = await this.ui.report(r.report, w.day < 4);
-      w.day = (next === 'exam' ? 5 : w.day + 1) as Day; saveWeek(w);
+      if (level.night && !jumped) w.nights[w.day - 1] = (await this.night(w.day, lectureForDay(w.day).dayName, level.kind === 'exam')).blocks;
+      w.nights[w.day - 1] ??= ['sleep', 'reels', 'reels', 'reels'];
+      saveWeek(w);
+      if (level.kind === 'exam') return this.exam(w);
+      if (level.kind === 'race') await this.raceLevel(level, w);
+      else if (level.kind === 'dream') await this.dreamLevel(level, w);
+      else {
+        const lec = lectureForDay(w.day), r = await this.playLecture(lec, { blocks: w.nights[w.day - 1]! }, w.seed + w.day * 101, w.mateHelps, w.late, level.n);
+        if (!r) { saveWeek(w); return; }
+        w.notes.push(...r.report.notes); w.dreamSeconds += r.report.dreamSeconds; w.slaps += r.report.slaps; w.bluffsWon += r.report.bluffs;
+        w.mateHelps = this.mateState !== 'ignored'; w.late = false;
+        if (r.report.survived) w.daysSurvived++; else w.thrownOut++;
+        this.scene = 'idle';
+        const stars = lectureStars(r.report.survived, r.report.heardPct);
+        finishLevel(level.n, stars);
+        if (await this.ui.report({ ...r.report, level: level.n, stars }, w.day < 4) === 'exam') { w.level = 8; continue; }
+      }
+      w.level++;
     }
-    await this.exam(w);
   }
 
-  private async night(day: Day, name: string): Promise<NightResult> {
+  private async night(day: Day, dayName: string, exam: boolean): Promise<NightResult> {
     this.scene = 'idle'; this.ui.showHud(false); this.audio.ambience('night');
-    return this.ui.night(day, name);
+    return this.ui.night(day, exam ? 'Friday' : dayName);
   }
 
   private async exam(w: WeekState) {
-    // Skipping ahead lands you in the exam room as you are.
-    if (w.nights.length >= 4) w.nights[4] = (await this.night(5, 'Friday')).blocks;
     this.audio.ambience('exam'); this.scene = 'exam'; this.lecture = EXAM_DAY; this.audio.play('bell');
-    await this.ui.dayCard(EXAM_DAY);
+    await this.ui.dayCard(EXAM_DAY, 8);
     this.classroom.writeBoard('SURPRISE EXAM', ['No talking', 'No sleeping']);
     const items = buildExam(w.notes, w.seed);
     const answers = await this.ui.exam(items, async (item, answer) => {
@@ -167,24 +173,17 @@ export class Game {
       return j;
     }, w.notes);
     this.audio.stopVoice();
-    const blocks = w.nights.flat();
+    const blocks = w.nights.flat().filter(Boolean);
     const examPct = gradeExam(answers, blocks.filter((b) => b === 'assignment').length);
     const sleepBlocks = blocks.filter((b) => b === 'sleep').length;
     const bluffsWon = w.bluffsWon + answers.filter((a) => a.judgement.verdict === 'bluff').length;
     const end = pickEnding({ examPct, sleepBlocks, thrownOut: w.thrownOut, bluffsWon });
-    saveWeek(null);
+    saveWeek(null); finishLevel(8, examStars(examPct));
     const best = parseInt(loadBest() ?? '-1', 10);
     if (examPct > best) saveBest(`${examPct}%`);
     this.scene = 'title'; this.audio.ambience('title');
     const next = await this.ui.ending({ id: end.id, grade: end.grade, examPct, homework: examPct - gradeExam(answers, 0), totalSleepBlocks: sleepBlocks, dreamSeconds: w.dreamSeconds, slaps: w.slaps, bluffsWon, daysSurvived: w.daysSurvived });
     if (next === 'again') await this.week(newWeek());
-  }
-
-  private async daily() {
-    const d = new Date(), seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-    const lec = LECTURES[Math.floor(mulberry(seed)() * LECTURES.length)];
-    const r = await this.playLecture(lec, { blocks: ['reels', 'reels', 'reels', 'reels'] }, seed, true);
-    if (r) { this.scene = 'idle'; await this.ui.report(r.report, false); }
   }
 
   /* ---------- race ---------- */
@@ -196,12 +195,43 @@ export class Game {
     if (best) saveRaceBest(r.time);
     return { ...r, best };
   }
-  private async derby() {
+  /** Levels 2 and 6. Sleep decides how quick the others look. */
+  private async raceLevel(level: Level, w: WeekState) {
+    this.scene = 'idle'; this.audio.play('alarm');
+    await this.ui.dayCard(CARDS[level.n]!, level.n);
+    const tired = w.nights[w.day - 1]!.includes('sleep') ? 0 : 0.6;
     for (let n = 0; ; n++) {
-      const r = await this.runRace(Date.now() % 100000, Math.min(2, n * 0.5));
-      this.audio.say(r.won ? 'racewin' : 'racelose', '', 4);
-      if (await this.ui.raceEnd({ ...r, kicked: false }) === 'on') return;
+      const r = await this.runRace(w.seed + level.n * 17 + n * 31, tired + (level.n > 2 ? 0.8 : 0)), stars = raceStars(r.place);
+      this.scene = 'idle'; this.audio.play('doorOpen'); this.audio.stopVoice(); if (!r.won) this.audio.say('racelose', 'The door is closed.', 4);
+      finishLevel(level.n, stars); w.late = !r.won;
+      const NTH = ['', 'First', 'Second', 'Third', 'Last'][r.place];
+      if (await this.ui.levelClear({ level: level.n, stars, title: r.won ? `${NTH}. On time.` : `${NTH}. Late.`, line: `Washroom to Room 8 in ${r.time.toFixed(1)} seconds.${r.best ? ' Your best yet.' : ''}`,
+        joke: r.won ? 'He wrote "present" in very small letters.' : 'Go in late and he will be watching you from the start.', next: r.won ? 'Go to class' : 'Go in late' }) === 'on') return;
     }
+  }
+  /** Level 4. The whole night is one dream, and an alarm is coming. */
+  private async dreamLevel(level: Level, w: WeekState) {
+    this.scene = 'idle'; this.audio.stopVoice();
+    await this.ui.dayCard(CARDS[level.n]!, level.n);
+    for (let n = 0; ; n++) {
+      this.lecture = LECTURES[1]!; this.dream.enter('history', 0.45, w.seed + 7 + n * 13, 5);
+      this.e.lidL = this.e.lidR = 0; this.e.dreamL = this.e.dreamR = 1; this.e.flash = 1; this.input.clear(); this.dreamTalk = 6;
+      this.audio.ambience('dream', 'history'); this.audio.play('snore', 0.35); this.scene = 'dream'; this.ui.showHud(true);
+      this.ui.coach('Catch 5 lost notes.', TOUCH ? 'Steer with the eye buttons. Then find the door.' : 'Steer with the arrow keys or the mouse. Then find the door.');
+      const nap = { t: 0, got: 0, done: (_: boolean) => {} }, out = await new Promise<boolean>((res) => { nap.done = res; this.nap = nap; });
+      this.nap = null; this.scene = 'idle'; this.e.flash = 1; this.ui.coach(null); this.ui.showHud(false); this.audio.setDrowsy(0); this.audio.ambience('night'); this.audio.play(out ? 'realWake' : 'alarm');
+      const stars = dreamStars(nap.t, out); finishLevel(level.n, stars);
+      if (await this.ui.levelClear({ level: level.n, stars, title: out ? 'You woke up.' : 'The alarm found you first.', line: out ? `Out of the dream in ${nap.t.toFixed(1)} seconds.` : `${nap.got} of 5 notes. The rest are still in there.`,
+        joke: out ? 'In your own bed, which is a first this week.' : 'It has been ringing since 6. Your roommate has moved out.', next: 'Go to class' }) === 'on') return;
+    }
+  }
+  private stepNap(dt: number) {
+    const n = this.nap, d = this.dream; if (!n) return;
+    n.t += dt; d.update(dt, this.time, this.input.dream(dt));
+    if (d.takePage()) { n.got++; this.ui.coach(null); this.audio.play('correct'); this.audio.play('pageTurn'); }
+    this.dreamTalk -= dt; if (this.dreamTalk < 0) { this.dreamTalk = 8; this.ui.toast(`"${dreamLine(this.lecture.id, Math.floor(this.time))}"`, 'info'); }
+    const h = this.hud; h.mode = 'dream'; h.dreamDepth = 0.45; h.doorBearing = d.doorBearing(); h.doorDistance = d.doorDistance(); h.pagesLeft = d.needs(); h.alarm = Math.max(0, ALARM - n.t); this.ui.hud(h);
+    if (n.t > 0.5 && d.reachedDoor()) { this.audio.play('doorOpen'); n.done(true); this.nap = null; } else if (n.t >= ALARM) { n.done(false); this.nap = null; }
   }
   /** Out of the room. Two late students get back in, and the lecture goes on without you until then. */
   private async washroom(kicked: boolean) {
@@ -215,7 +245,7 @@ export class Game {
     this.focusOn = false; this.focus = 0;
     while (!r.won) {
       this.scene = 'idle'; this.audio.say('racelose', 'The door is closed.', 4);
-      if (await this.ui.raceEnd({ ...r, kicked: true }) === 'on') { this.scene = 'lecture'; this.lecturePromise?.('busted'); return; }
+      if (await this.ui.raceEnd(r) === 'on') { this.scene = 'lecture'; this.lecturePromise?.('busted'); return; }
       r = await this.runRace(sim.cfg.seed + ++this.races * 31, (sim.cfg.day - 1) * 0.5);
     }
     this.scene = 'lecture'; this.e.flash = 1; this.input.clear(); sim.rejoin(); this.prof.setState('lecturing'); this.setAnomaly(null);
@@ -249,14 +279,14 @@ export class Game {
   }
 
   /* ---------- lecture ---------- */
-  private async playLecture(lec: Lecture, night: NightResult, seed: number, mateHelps: boolean): Promise<{ report: DayReport } | null> {
+  private async playLecture(lec: Lecture, night: NightResult, seed: number, mateHelps: boolean, late: boolean, level: number): Promise<{ report: DayReport } | null> {
     this.lecture = lec; this.scene = 'idle'; this.dreamSeed = seed;
     this.audio.play('alarm');
     this.classroom.writeBoard(lec.title.split(':')[1]?.trim() ?? lec.title, [lec.dayName, '8:00 AM']);
     this.dream.enter(lec.id, 0.15, seed);
     this.mateState = 'awake'; this.mateNudge = 0; this.setAnomaly(null);
     this.charm = night.blocks.filter((b) => b === 'reels').length;
-    await this.ui.dayCard(lec);
+    await this.ui.dayCard(lec, level);
     const sim = new LectureSim({ day: lec.day, lecture: lec, night, seed, mateHelps, tutorial: lec.day === 1 });
     this.hud.reveal.slap = false; this.hitStop = 0;
     this.sim = sim; this.scene = 'lecture'; this.frozen = false; this.input.clear();
@@ -266,6 +296,8 @@ export class Game {
     this.ui.showHud(true);
     if (this.ui.settings.webcam) void this.webcam(true);
     this.saidNeck = lec.day < 3 || this.webcamOn; this.races = 0; this.passUsed = false; this.lessons.clear();
+    if (late) { sim.suspicion = 0.4; this.ui.toast('Late. He saw you sneak in.', 'bad'); }
+    this.hud.alarm = undefined;
     if (lec.day === 1) void this.teach(sim);
     const why = await new Promise<'bell' | 'busted' | 'quit'>((res) => { this.lecturePromise = res; });
     this.lecturePromise = null; this.focusOn = false; this.ui.showHud(false); this.audio.stopVoice(); this.setAnomaly(null); this.audio.setDrowsy(0); this.ui.coach(null);
@@ -381,6 +413,7 @@ export class Game {
     }
     this.updateEyes(dt);
     if (this.scene === 'race') { this.race.update(dt, this.time); e.lidL = e.lidR = 1; e.dreamL = e.dreamR = 0; e.sleep = 0; e.danger = 0; this.comp.render({ scene: this.race.scene, camera: this.race.camera }, this.dream, e, real); return; }
+    if (this.scene === 'dream') { for (let n = this.speed; n > 0; n--) this.stepNap(dt); this.comp.render({ scene: this.classroom.scene, camera: this.camera }, this.dream, e, real); return; }
     this.updateWorld(dt); this.updateHud();
     this.comp.render({ scene: this.classroom.scene, camera: this.camera }, this.dream, e, real);
   }
@@ -413,6 +446,7 @@ export class Game {
       e.danger = damp(e.danger, asleep ? sim.suspicion * 0.5 : Math.max(0, sim.suspicion - 0.35) * 1.4, 4, dt);
       e.title = 0; e.cold = damp(e.cold, 0, 3, dt);
       this.audio.setDrowsy(asleep || this.muffle > 0 ? 1 : sim.mode === 'fakeWake' ? 0.12 : clamp01(1 - Math.max(sim.lid.L, sim.lid.R) * 2.2) * 0.8 + sim.sleep * 0.12);
+    } else if (this.scene === 'dream') { e.lidL = e.lidR = 0; e.dreamL = e.dreamR = 1; e.sleep = e.title = 0; e.danger = damp(e.danger, this.nap && this.nap.t > ALARM - 12 ? 0.5 : 0, 2, dt); e.cold = 0;
     } else {
       const title = this.scene === 'title', breath = Math.sin(this.time * 0.55) * 0.5 + 0.5;
       e.lidL = damp(e.lidL, title ? 0 : 1, 3, dt); e.lidR = damp(e.lidR, title ? 0.86 + breath * 0.14 : 1, 3, dt);

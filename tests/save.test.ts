@@ -9,5 +9,5 @@ it('ignores a damaged save instead of starting a broken week', () => {
 });
 it('loads a good save and fills in what an older one lacks', () => {
   const { mateHelps: _, ...old } = { ...newWeek(7), day: 4 as const };
-  stored(old); expect(loadWeek()).toEqual({ ...newWeek(7), day: 4 });
+  stored(old); expect(loadWeek()).toEqual({ ...newWeek(7), day: 4, level: 6 });
 });

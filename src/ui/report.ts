@@ -1,6 +1,7 @@
 /** The day's notebook page, checked and returned. */
 import type { DayReport } from '../contracts';
 import { h } from './dom';
+import { starRow } from './levelclear';
 import { copyText, faces, faceText } from './share';
 import { notesSvg } from './handwriting';
 import { button, type Layer } from './layer';
@@ -21,18 +22,18 @@ function remarks(r: DayReport): string[] {
   return out.slice(0, 3);
 }
 
-export function report(layer: Layer, r: DayReport, canSkip: boolean, daily: boolean): Promise<'next' | 'exam'> {
+export function report(layer: Layer, r: DayReport, canSkip: boolean): Promise<'next' | 'exam'> {
   return new Promise((resolve) => {
     const stat = (k: string, v: string) => h('tr', {}, h('th', { scope: 'row' }, k), h('td', {}, v));
     const pct = Math.round(r.heardPct);
     const leave = (to: 'next' | 'exam') => { void page.close(); resolve(to); };
-    const next = button(daily ? 'Done for today' : 'Tomorrow', () => leave('next'), 'btn', 'Enter');
+    const next = button(r.level ? 'Next level' : 'Tomorrow', () => leave('next'), 'btn', 'Enter');
     const status = h('span', { class: 'copied', role: 'status' });
-    const copy = async () => { status.textContent = (await copyText(faceText(r, daily))) ? 'Copied.' : 'This browser said no.'; };
+    const copy = async () => { status.textContent = (await copyText(faceText(r))) ? 'Copied.' : 'This browser said no.'; };
     const face = h('div', { class: 'my-face' }, h('code', { 'aria-label': 'Your face, one per fact' }, faces(r.notes)), button('Copy my face', () => void copy(), 'btn plain'), status);
     const page = layer.open('report dim', `${r.dayName} report`, [
       h('div', { class: 'sheet report-sheet' },
-        h('header', {}, h('h2', {}, r.lectureTitle), h('p', {}, r.survived ? `${r.dayName}. You stayed until the bell.` : `${r.dayName}. You did not stay until the bell.`),
+        h('header', {}, r.level ? h('p', { class: 'level-tag' }, `Level ${r.level} of 8 `, starRow(r.stars ?? 0)) : null, h('h2', {}, r.lectureTitle), h('p', {}, r.survived ? `${r.dayName}. You stayed until the bell.` : `${r.dayName}. You did not stay until the bell.`),
           h('div', { class: 'score', role: 'img', 'aria-label': `${pct} percent heard` }, h('b', {}, String(pct)), h('span', {}, '100'))),
         h('div', { class: 'report-notes' }, notesSvg(r.notes, 440, { minLines: 10 })),
         h('div', { class: 'report-side' },

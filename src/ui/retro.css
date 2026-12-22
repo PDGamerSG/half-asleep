@@ -23,10 +23,19 @@
 .widget { margin: 12px auto 6px; text-align: center; font: 400 19px/1.25 var(--px); } .widget .clock { width: 70px; margin: 0 auto 6px; animation: ring 2.4s steps(2) infinite; }
 @keyframes ring { 0%, 78% { transform: none; } 82%, 90% { transform: rotate(-7deg); } 86%, 94% { transform: rotate(7deg); } }
 .lcd { background: #02110a; color: #45ff7d; border: 2px inset #8b8b9f; padding: 0 8px; letter-spacing: .1em; margin-top: 3px !important; font-size: 21px; }
-.zone { display: grid; grid-template-columns: 244px minmax(0, 1fr); gap: 20px; padding: 13px 14px 12px; border-bottom: 2px dashed #6a4fd6; } .zone:last-child { border: 0; }
 .shot { position: relative; align-self: center; } .shot img { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; border: 3px inset #b8a8ff; background: #241668; }
 .burst { position: absolute; left: -9px; top: -7px; transform: rotate(-9deg); padding: 3px 9px 5px; font: 400 18px/1 var(--display); border: 2px solid #000; box-shadow: 3px 3px 0 #000; color: #000; } .burst.hot { background: #ff3f55; color: var(--ye); } .burst.new { background: var(--li); } .burst.day { background: var(--cy); }
-.retro .zone h2 { font: 400 27px/1.1 var(--display); color: var(--ye); text-shadow: 2px 2px 0 #d3245b; margin: 2px 0 5px; } .zone p { font-weight: 700; font-size: 14px; }
+.hero { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; padding: 14px 14px 12px; align-items: center; border-bottom: 2px dashed #6a4fd6; }
+.retro .hero h2 { font: 400 30px/1.08 var(--display); color: var(--ye); text-shadow: 2px 2px 0 #d3245b; margin: 0 0 9px; text-wrap: balance; } .hero p { font-weight: 700; font-size: 15px; } .hero .play { font-size: 29px; min-height: 52px; }
+.retro .levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; padding: 11px 12px 13px; }
+.retro .level { position: relative; display: grid; width: 100%; padding: 0 0 5px; border: 3px outset #9a86ff; background: #241668; color: #fff; text-align: left; cursor: pointer; font: 400 12px/1.25 Verdana, sans-serif; }
+.level > * { padding: 0 7px; } .level img { display: block; width: 100%; height: 50px; object-fit: cover; padding: 0; margin-bottom: 4px; }
+.retro .level > b { position: absolute; left: 0; top: 0; background: var(--ye); color: #14083f; font: 400 27px/1 var(--px); padding: 1px 9px 2px; } .level-name { font: 400 20px/1 var(--px); color: var(--cy); white-space: nowrap; } .level small { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.retro .level:hover:not(:disabled) { background: #3a21a3; border-color: var(--li); } .retro .level:active:not(:disabled) { border-style: inset; } .retro .level.now { border-color: var(--li); }
+.retro .level.shut { cursor: not-allowed; background: #1a1048; color: #b9adf5; } .level.shut img { filter: grayscale(1) brightness(.42); } .level.shut .level-name { color: #b9adf5; } .retro .level.shut > b { background: #6a4fd6; color: #fff; }
+.level .lock { position: absolute; top: 11px; left: 50%; width: 32px; margin-left: -16px; padding: 0; }
+.stars { font: 400 17px/1.1 var(--px, monospace); letter-spacing: .08em; } .stars i { font-style: normal; color: #6a5bb8; } .stars i.on { color: #fff04a; }
+.sheet .stars { font-size: 2.1em; line-height: 1; } .sheet .stars i { color: #cfc6a8; } .sheet .stars i.on { color: #e8a312; } .report-sheet .stars { font-size: 1.35em; vertical-align: -.1em; } .level-tag { font-weight: 700; color: var(--pen); }
 .zone-go { margin-top: 9px; display: flex; gap: 14px; align-items: center; }
 .retro .play { background: var(--li); color: #101a00; border: 3px outset #efffb8; font: 400 24px/1 var(--px); padding: 6px 14px 7px; min-height: 42px; cursor: pointer; display: inline-flex; gap: 10px; align-items: center; } .retro .play:hover { background: var(--ye); } .retro .play:active { border-style: inset; }
 .retro .play kbd { background: #101a00; color: var(--li); font: 400 17px/1 var(--px); padding: 3px 6px; border-radius: 0; }
@@ -34,7 +43,7 @@
 .site footer { margin-top: 12px; text-align: center; font: 400 18px/1.2 var(--px); color: #b9adf5; }
 @media (max-width: 760px) {
   .cols { grid-template-columns: minmax(0, 1fr); } .games { order: -1; } .site header { grid-template-columns: 0 1fr 0; } .site header .px { display: none; }
-  .zone { grid-template-columns: 116px minmax(0, 1fr); gap: 13px; } .retro .zone h2 { font-size: 21px; } .zone p { font-size: 13px; }
+  .hero { grid-template-columns: minmax(0, 1fr); } .retro .levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Briefing */
@@ -49,7 +58,12 @@
 .hud .spare { grid-column: 1 / -1; } .hud.touch .spare > :last-child { width: 7.5em; height: 3.7em; }
 @media (max-height: 480px) {
   .site header { grid-template-columns: 1fr; } .retro .wordmark { width: 190px; } .site header .px { display: none; } .site { padding-top: 4px; } .marquee { margin: 0 0 6px; padding: 3px 0; font-size: 17px; }
-  .zone { grid-template-columns: 170px minmax(0, 1fr); padding: 9px 12px; } .retro .zone h2 { font-size: 22px; }
+  .hero { grid-template-columns: 230px minmax(0, 1fr); padding: 9px 12px; } .retro .hero h2 { font-size: 23px; margin-bottom: 4px; } .hero .play { font-size: 24px; min-height: 44px; } .zone-go { margin-top: 6px; }
   .sheet.brief { padding: .8em 1.2em; gap: .45em; } .brief-pic { height: 3.6em; padding: .2em; } .brief-pic svg { height: 100%; } .brief h2 { font-size: 1.5em; } .brief li { gap: .25em; font-size: .86em; }
   .hud.touch .spare > :last-child { height: 2.6em; } .ha .coach { font-size: 1.35em; top: 27%; }
+}
+@media (min-width: 761px) and (min-height: 481px) and (max-height: 800px) {
+  .site { padding: 6px 0 8px; } .site header { grid-template-columns: 1fr minmax(0, 330px) 1fr; } .retro .moon { width: 78px; } .zs { transform: scale(.75); } .marquee { margin: 2px 0 8px; padding: 4px 0; font-size: 19px; }
+  .hero { grid-template-columns: 236px minmax(0, 1fr); padding: 11px 13px 9px; } .retro .hero h2 { font-size: 27px; margin-bottom: 5px; } .hero .play { font-size: 26px; min-height: 46px; }
+  .retro .levels { padding: 8px 11px 9px; gap: 8px; } .level img { height: 46px; } .site footer { margin-top: 7px; }
 }
