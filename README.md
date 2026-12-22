@@ -1,14 +1,14 @@
-# Half-Asleep
+# Halfdead
 
 **It is 8 AM. You slept two hours. Hold your own eyelids open.**
 
-Play: **https://half-asleep.vercel.app** (desktop with a keyboard is best; phones work too)
+Play: **https://halfdead.pallabdas.me** (desktop with a keyboard is best; phones work too)
 
-![Half-Asleep: one eye in a dream, one eye in an 8 AM classroom](public/og.jpg)
+![Halfdead: one eye in a dream, one eye in an 8 AM classroom](public/og.jpg)
 
 ## The problem
 
-I stay up too late, fall asleep in 8 AM lectures, and then bluff when the professor calls on me. Half-Asleep is that week as a game. The way to win it is the way it works in real life: go to bed.
+I stay up too late, fall asleep in 8 AM lectures, and then bluff when the professor calls on me. Halfdead is that week as a game. The way to win it is the way it works in real life: go to bed.
 
 ## The twist: each eye sees a different world
 

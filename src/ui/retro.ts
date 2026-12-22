@@ -61,7 +61,7 @@ export function title(layer: Layer, info: Parameters<UI['title']>[0], openSettin
         h('div', { class: 'zone-text' }, h('h2', {}, saved ? `${saved.name} is waiting.` : 'Survive one week of 8 AM lectures'),
           h('p', {}, saved ? `${saved.goal}.` : 'You slept two hours. Hold your own eyelids open.'), h('div', { class: 'zone-go' }, start))), map);
     arrowNav(menu); arrowNav(map);
-    const page = layer.open('title retro', 'Half-Asleep, home page', [stars.el,
+    const page = layer.open('title retro', 'Halfdead, home page', [stars.el,
       h('div', { class: 'site' },
         h('header', {}, pixels(MOON, { y: '#ffe44d', w: '#fff8c4', o: '#f0a92e' }, 'moon'), mark.el, h('div', { class: 'zs', 'aria-hidden': 'true' }, ...[0, 1, 2].map((i) => pixels(Z, { p: ['#8ff4ff', '#ff9ee0', '#c3a6ff'][i]! }, `z z${i}`)))),
         h('div', { class: 'marquee' }, h('div', {}, strip(), strip())),

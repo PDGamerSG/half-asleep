@@ -1,7 +1,7 @@
 // node tools/playtest/run.mjs [url] [scenario...]   Plays the real game in Chromium and fails on any console error.
 import { chromium, devices } from 'playwright';
 import { readFileSync, mkdirSync } from 'node:fs';
-const url = process.argv[2] ?? 'http://localhost:5190', only = process.argv.slice(3), out = process.env.SHOTS ?? '/tmp/half-asleep-shots';
+const url = process.argv[2] ?? 'http://localhost:5190', only = process.argv.slice(3), out = process.env.SHOTS ?? '/tmp/halfdead-shots';
 mkdirSync(out, { recursive: true });
 const bot = readFileSync(new URL('./bot.js', import.meta.url), 'utf8');
 const right = { 'feather': 'both land at the same time', 'default': 'I do not know but it is one sixth' };
@@ -24,7 +24,7 @@ await Promise.all(Object.entries(scenarios).filter(([n]) => !only.length || only
   page.on('pageerror', (e) => errors.push(String(e.stack ?? e).slice(0, 300)));
   page.on('response', (r) => { if (r.status() >= 400 && !/api\/professor/.test(r.url())) errors.push(r.status() + ' ' + r.url()); });
   if (s.block) await page.route(s.block, (r) => r.abort());
-  if (s.from) await page.addInitScript(([level, day]) => { if (!localStorage.getItem('half-asleep:week')) localStorage.setItem('half-asleep:week', JSON.stringify({ v: 1, seed: 7, day, level, late: false, notes: [], nights: [], lies: [] })); }, [s.from, s.day]);
+  if (s.from) await page.addInitScript(([level, day]) => { if (!localStorage.getItem('halfdead:week')) localStorage.setItem('halfdead:week', JSON.stringify({ v: 1, seed: 7, day, level, late: false, notes: [], nights: [], lies: [] })); }, [s.from, s.day]);
   const t0 = Date.now(); await page.goto(url + '/?debug'); await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 30000 }); const boot = Date.now() - t0;
   await page.addScriptTag({ content: bot });
   await page.evaluate(([o, sp]) => { window.__half.game.speed = sp; window.__log = window.__bot(o); }, [s.opts, s.speed]);

@@ -18,7 +18,7 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
 
 /* ---------- Guards ---------- */
 /** Browsers always send Origin on a POST, and scripts on other sites cannot forge it. The game's own Vercel address is a friend. */
-const FRIENDS = new Set(['https://half-asleep.vercel.app']);
+const FRIENDS = new Set(['https://halfdead.pallabdas.me', 'https://half-asleep.vercel.app']);
 export const friendly = (origin: string | null | undefined): origin is string => !!origin && FRIENDS.has(origin);
 function sameOrigin(req: Request): boolean {
   const site = req.headers.get('sec-fetch-site'), origin = req.headers.get('origin');

@@ -63,7 +63,7 @@ export function ending(layer: Layer, e: EndingInfo): Promise<'again' | 'title'> 
     const blob = () => new Promise<Blob>((ok, no) => card.toBlob((b) => (b ? ok(b) : no(new Error('no image'))), 'image/png'));
     const download = async () => {
       const url = URL.createObjectURL(await blob());
-      h('a', { href: url, download: `half-asleep-${e.id}.png` }).click();
+      h('a', { href: url, download: `halfdead-${e.id}.png` }).click();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       status.textContent = 'Saved. Frame it.';
     };

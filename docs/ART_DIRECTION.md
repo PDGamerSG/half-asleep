@@ -1,4 +1,4 @@
-# Half-Asleep: art direction
+# Halfdead: art direction
 
 **One line:** each eye sees a different world. An open eye sees an 8 AM lecture. A closed eye sees a dream. The screen splits down the bridge of your nose.
 
@@ -26,4 +26,4 @@
 ## UI
 Everything is stationery: ruled paper, ballpoint, red pen, chalk, exam sheet. No glass panels, no neon, no gradient text, no generic rounded cards.
 - Display: Bagel Fat One (soft and heavy, like a pillow). Notes: Kalam. Everything else: Familjen Grotesk.
-- Wordmark: HALF stands upright. ASLEEP slumps, letter by letter, until the P is lying down.
+- Wordmark: HALF stands upright. DEAD slumps, letter by letter, until the last D has nearly fallen over.

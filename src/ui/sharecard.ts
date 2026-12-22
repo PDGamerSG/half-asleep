@@ -20,8 +20,8 @@ function wordmark(g: CanvasRenderingContext2D, x: number, y: number, size: numbe
   for (const ch of 'HALF') { put(ch, '#fbf5e2'); g.translate(g.measureText(ch).width + size * 0.02, 0); }
   g.translate(size * 0.24, 0);
   let lean = 0;
-  for (const [i, ch] of [...'ASLEEP'].entries()) {
-    const a = [0.03, 0.09, 0.18, 0.34, 0.62, 1.571][i];
+  for (const [i, ch] of [...'DEAD'].entries()) {
+    const a = [0.05, 0.17, 0.42, 0.9][i];
     const w = g.measureText(ch).width * 0.95;
     g.translate(w * Math.cos(a) + w * Math.sin(a) * Math.tan(Math.min(lean, 1.2)), 0);
     lean = a;
@@ -79,4 +79,4 @@ export function drawShareCard(e: EndingInfo): HTMLCanvasElement {
 }
 
 export const shareText = (e: EndingInfo): string =>
-  `HALF-ASLEEP: ${ENDINGS[e.id].title}, grade ${e.grade}, ${Math.round(e.examPct)}% in the exam.\n${ENDINGS[e.id].share}\n${e.totalSleepBlocks * 2} hours of sleep all week, ${e.slaps} slaps, ${e.bluffsWon} successful lies.\n${location.origin}`;
+  `HALFDEAD: ${ENDINGS[e.id].title}, grade ${e.grade}, ${Math.round(e.examPct)}% in the exam.\n${ENDINGS[e.id].share}\n${e.totalSleepBlocks * 2} hours of sleep all week, ${e.slaps} slaps, ${e.bluffsWon} successful lies.\n${location.origin}`;

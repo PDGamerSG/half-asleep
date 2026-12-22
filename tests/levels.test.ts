@@ -11,7 +11,7 @@ it('has eight levels in order, and days never go backwards', () => {
 });
 it('keeps the best stars, and survives a damaged save', () => {
   finishLevel(3, 3); finishLevel(3, 1); finishLevel(1, 2); expect(loadStars()).toEqual([2, 0, 3, 0, 0, 0, 0, 0]);
-  localStorage.setItem('half-asleep:levels', '{"stars":[9,"x"]}'); expect(loadStars()).toEqual([3, 0, 0, 0, 0, 0, 0, 0]);
+  localStorage.setItem('halfdead:levels', '{"stars":[9,"x"]}'); expect(loadStars()).toEqual([3, 0, 0, 0, 0, 0, 0, 0]);
 });
 it('gives stars only for getting through', () => {
   expect([lectureStars(false, 100), lectureStars(true, 10), lectureStars(true, 90)]).toEqual([0, 1, 3]);

@@ -1,16 +1,16 @@
 # Devpost copy
 
-**Project name:** Half-Asleep
+**Project name:** Halfdead
 
 **Elevator pitch (under 200 characters):**
 It is 8 AM. You slept two hours. Hold your own eyelids open: one eye sees the lecture, the closed one sees a dream. Eight levels of one very bad week.
 
 **Two sentences:**
-I keep falling asleep in 8 AM lectures because I stay up too late, and then I bluff when the professor calls on me. Half-Asleep makes you hold up each eyelid by hand, shows a dream in whichever eye closes, and turns every line you miss into an exam question, so the way to win is the way it works in real life: go to bed.
+I keep falling asleep in 8 AM lectures because I stay up too late, and then I bluff when the professor calls on me. Halfdead makes you hold up each eyelid by hand, shows a dream in whichever eye closes, and turns every line you miss into an exam question, so the way to win is the way it works in real life: go to bed.
 
 **Links**
-- Play: https://half-asleep.vercel.app
-- Code: https://github.com/PDGamerSG/half-asleep
+- Play: https://halfdead.pallabdas.me
+- Code: https://github.com/PDGamerSG/halfdead
 
 **Thumbnail:** `docs/media/thumbnail.jpg` (3:2)
 **Gallery:** the seven pictures in `docs/media/gallery`, in number order
@@ -18,7 +18,7 @@ I keep falling asleep in 8 AM lectures because I stay up too late, and then I bl
 ## Description
 
 ### What it does
-Half-Asleep is one week of 8 AM lectures in eight levels, all open from the start. Q and P are your eyelids. An open eye sees the classroom, a closed eye sees a dream, and the screen splits down the bridge of your nose. Rest an eye while the professor writes. Open it when he turns round.
+Halfdead is one week of 8 AM lectures in eight levels, all open from the start. Q and P are your eyelids. An open eye sees the classroom, a closed eye sees a dream, and the screen splits down the bridge of your nose. Rest an eye while the professor writes. Open it when he turns round.
 
 Fall asleep and you walk through your own dream to find your lost notes and the door. Get thrown out and you race back from the washroom on one leg, because the other one is still asleep. On Friday there is an exam, built mostly from the lines you slept through.
 

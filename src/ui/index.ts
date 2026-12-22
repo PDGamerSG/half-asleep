@@ -25,7 +25,7 @@ import { dayCard, howTo, pause, settingsPage } from './screens';
 import { Toasts } from './toasts';
 import { ask, verdict } from './viva';
 
-const STORE = 'half-asleep.settings';
+const STORE = 'halfdead.settings';
 
 function loadSettings(): Settings {
   const fresh: Settings = { volume: 0.8, captions: true, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, webcam: false };

@@ -1,5 +1,5 @@
 /**
- * HALF stands up. ASLEEP does not.
+ * HALF stands up. DEAD does not.
  * Each letter leans on the next like tired people on a bench. Every few seconds the word
  * jolts upright, looks around, and sinks again.
  */
@@ -9,7 +9,8 @@ const SIZE = 230;
 const TOP = 206;
 const FLOOR = 402;
 const CAP = SIZE * 0.72;
-const LEAN = [2, 6, 13, 25, 45, 90].map((d) => (d * Math.PI) / 180);
+const LEAN = [3, 10, 24, 52].map((d) => (d * Math.PI) / 180);
+const LAST = LEAN.length - 1;
 const DARK = '#10211f';
 
 interface Letter { g: SVGGElement; w: number; a: number; v: number; depth: { el: SVGTextElement; x: number; dy: number }[] }
@@ -40,7 +41,7 @@ function settle(letters: Letter[], left: number, squash: number): number {
   let x = left;
   let prev = 0;
   letters.forEach((l, i) => {
-    x += (l.w * Math.cos(l.a) + l.w * Math.sin(l.a) * Math.tan(Math.min(prev, 1.2))) * 0.985 + (i ? (i === 5 ? -14 * Math.sin(l.a) : 7) : 0);
+    x += (l.w * Math.cos(l.a) + l.w * Math.sin(l.a) * Math.tan(Math.min(prev, 1.2))) * 0.985 + (i ? (i === LAST ? -14 * Math.sin(l.a) : 7) : 0);
     prev = l.a;
     // The thickness always falls straight down, whichever way the letter has.
     for (const d of l.depth) {
@@ -56,7 +57,7 @@ export interface Wordmark { el: HTMLElement; stop(): void }
 
 export function createWordmark(still: boolean): Wordmark {
   const half = [...'HALF'].map((c) => letter(c, 'url(#ha-ruled)', '#c9ab6a'));
-  const sleepy = [...'ASLEEP'].map((c) => letter(c, '#ff9e7a', '#c45c41'));
+  const sleepy = [...'DEAD'].map((c) => letter(c, '#ff9e7a', '#c45c41'));
   sleepy.forEach((l, i) => { l.a = LEAN[i]; });
   const right = settle(sleepy, 20, 1) + CAP + 24;
 
@@ -70,7 +71,7 @@ export function createWordmark(still: boolean): Wordmark {
 
   const pattern = s('pattern', { id: 'ha-ruled', width: 40, height: 25, patternUnits: 'userSpaceOnUse', y: 6 },
     s('rect', { width: 40, height: 25, fill: '#fbf5e2' }), s('rect', { width: 40, height: 2.6, y: 20, fill: '#8ea2e6' }));
-  const svg = s('svg', { viewBox: `0 0 ${right.toFixed(0)} ${FLOOR + 34}`, role: 'img', 'aria-label': 'Half-Asleep' },
+  const svg = s('svg', { viewBox: `0 0 ${right.toFixed(0)} ${FLOOR + 34}`, role: 'img', 'aria-label': 'Halfdead' },
     s('defs', {}, pattern), s('g', {}, ...half.map((l) => l.g)), s('g', {}, ...[...sleepy].reverse().map((l) => l.g)));
 
   let raf = 0;
@@ -83,8 +84,8 @@ export function createWordmark(still: boolean): Wordmark {
     const beat = clock % 8.6;
     const breath = Math.sin((clock * Math.PI * 2) / 4.6);
     sleepy.forEach((l, i) => {
-      const awake = beat > 7.1 && beat < 8.1 - (5 - i) * 0.05;
-      const target = awake ? 0 : LEAN[i] + (breath * 0.011 * i * (i === 5 ? 0.3 : 1));
+      const awake = beat > 7.1 && beat < 8.1 - (LAST - i) * 0.05;
+      const target = awake ? 0 : LEAN[i] + (breath * 0.011 * i * (i === LAST ? 0.3 : 1));
       const k = awake ? 190 : 5 + i * 0.4, damp = awake ? 15 : 3.6;
       l.v += ((target - l.a) * k - l.v * damp) * dt;
       l.a += l.v * dt;
