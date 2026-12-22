@@ -32,7 +32,7 @@ const textWidth = (t: string): number => [...t].reduce((n, c) => n + charWidth(c
 /** How ruined the writing is at position t (0..1) of a line you were awake `heard` of. */
 export function ruinAt(t: number, heard: number): number {
   if (heard >= 0.88) return 0;
-  return clamp((t - heard * 0.85) / 0.5 + (1 - heard) * 0.3);
+  return clamp((t - heard * 0.85) / (0.2 + heard * 0.4) + (1 - heard) * 0.32);
 }
 
 export class Pen {
@@ -98,7 +98,7 @@ export class Pen {
   private drag(x: number, y: number, step: number): void {
     if (this.dragging === 0) this.d += `M${x.toFixed(1)} ${(y - this.box.size * 0.12).toFixed(1)}`;
     const n = this.dragging++;
-    const amp = this.box.size * Math.max(0.05, 0.5 - n * 0.045) * (n % 2 ? 0.5 : -1);
+    const amp = this.box.size * Math.max(0.04, 0.62 - n * 0.04) * (0.55 + this.rand() * 0.75) * (n % 2 ? 0.55 : -1);
     const mid = x + step * (0.3 + this.rand() * 0.7);
     this.d += `Q${mid.toFixed(1)} ${(y + amp).toFixed(1)} ${this.x.toFixed(1)} ${(this.y - this.box.size * 0.1).toFixed(1)}`;
   }

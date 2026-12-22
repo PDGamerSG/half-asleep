@@ -27,8 +27,9 @@ export function report(layer: Layer, r: DayReport): Promise<void> {
     const next = button(r.day >= 4 ? 'Tomorrow: the exam' : 'Tomorrow', () => { void page.close(); resolve(); }, 'btn', 'Enter');
     const page = layer.open('report dim', `${r.dayName} report`, [
       h('div', { class: 'sheet report-sheet' },
-        h('header', {}, h('h2', {}, r.lectureTitle), h('p', {}, r.survived ? `${r.dayName}. You stayed until the bell.` : `${r.dayName}. You did not stay until the bell.`)),
-        h('div', { class: 'report-notes' }, notesSvg(r.notes, 440, { minLines: 10 }), h('div', { class: 'score', 'aria-label': `${pct} percent heard` }, h('b', {}, String(pct)), h('span', {}, '100'))),
+        h('header', {}, h('h2', {}, r.lectureTitle), h('p', {}, r.survived ? `${r.dayName}. You stayed until the bell.` : `${r.dayName}. You did not stay until the bell.`),
+          h('div', { class: 'score', role: 'img', 'aria-label': `${pct} percent heard` }, h('b', {}, String(pct)), h('span', {}, '100'))),
+        h('div', { class: 'report-notes' }, notesSvg(r.notes, 440, { minLines: 10 })),
         h('div', { class: 'report-side' },
           h('table', {}, h('tbody', {}, stat('Lecture heard', `${pct}%`), stat('Time spent in a dream', duration(r.dreamSeconds)), stat('Slaps, self-inflicted', String(r.slaps)),
             stat('Bluffs that worked', String(r.bluffs)), stat('Closest he got to throwing you out', `${Math.round(r.suspicionPeak * 100)}%`))),

@@ -66,7 +66,7 @@ export function drawShareCard(e: EndingInfo): HTMLCanvasElement {
   g.restore();
 
   g.strokeStyle = g.fillStyle = '#c2211c'; g.lineWidth = 4.4;
-  g.save(); g.translate(352, 66); g.rotate(-0.06); g.scale(2.15, 1.62);
+  g.save(); g.translate(346, 66); g.rotate(-0.06); g.scale(2, 1.6);
   g.stroke(new Path2D('M50 -61Q-14 -79 -64 -41T-70 47Q-8 89 58 49T66 -45Q40 -67 -8 -63'));
   g.restore();
   g.textAlign = 'center';
