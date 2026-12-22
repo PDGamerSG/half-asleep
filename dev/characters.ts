@@ -50,12 +50,16 @@ let t = 0, frozen = false;
 const target = new THREE.Vector3(0, 1.22, 3);
 function setup() {
   const mode = view.value;
-  crowd.visible = mode === 'class' || mode === 'mate';
+  const row = mode.startsWith('class');
+  crowd.visible = row || mode === 'mate';
   board.visible = professor.group.visible = !crowd.visible;
   for (let i = 0; i < desks.length; i++) {
-    desks[i].visible = !i || mode === 'class';
-    desks[i].position.x = 0.7 * (i - (mode === 'class' ? 3.5 : 0));
+    desks[i].visible = !i || row;
+    desks[i].position.x = 0.7 * (i - (row ? 3.5 : 0));
   }
+  state.hidden = crowd.visible;
+  mood.hidden = !crowd.visible;
+  talk.parentElement!.hidden = six.parentElement!.hidden = crowd.visible;
   camera.fov = 36;
   orbit.target.set(0, 1.48, 0.09);
   camera.position.set(0, 1.53, 1.08);
@@ -66,8 +70,9 @@ function setup() {
     camera.fov = 64;
     camera.position.set(0, 1.22, mode === 'back row' ? 5.4 : 1.5);
     orbit.target.set(0, 1.22, 0);
-  } else if (mode === 'class') {
-    camera.position.set(0, 1.38, 6.98);
+  } else if (row) {
+    const distance = Math.max(3.5, (9.3 * innerHeight) / innerWidth);
+    camera.position.set(0, 1.38, mode === 'class' ? distance : -distance);
     orbit.target.set(0, 0.95, 0);
   } else if (mode === 'mate') {
     camera.position.set(1.29, 1.22, 0.41);
@@ -85,7 +90,7 @@ function simulate(dt: number) {
   t += dt;
   professor.setState(state.value as ProfState);
   professor.setSixFingers(six.checked);
-  professor.lookAt(target, 0.84);
+  professor.lookAt(target.copy(camera.position), 0.84);
   professor.speak(talk.checked ? 0.5 + 0.46 * Math.sin(t * 17) : 0);
   professor.update(dt, t);
   for (const student of students) {
@@ -112,13 +117,13 @@ renderer.setAnimationLoop(now => {
   last = now;
 });
 Object.assign(window, {
-  rehearse(mode: string, pose: string, time: number, anomaly = false, cameraAt?: number[], focus?: number[], voice = true) {
+  rehearse(mode: string, pose: string, time: number, anomaly = false, cameraAt?: number[], focus?: number[], voice = true, elapsed = 2) {
     document.querySelector('section')!.hidden = true;
     document.querySelector('section')!.style.display = 'none';
     frozen = true;
     view.value = mode;
-    if (mode === 'class' || mode === 'mate') mood.value = pose;
-    else state.value = pose;
+    mood.value = 'awake';
+    state.value = pose === 'turning' ? 'writing' : 'lecturing';
     six.checked = anomaly;
     talk.checked = voice;
     setup();
@@ -126,8 +131,12 @@ Object.assign(window, {
     if (focus) orbit.target.fromArray(focus);
     orbit.update();
     draw(0);
-    t = time - 2;
-    for (let i = 0; i < 120; i++) simulate(1 / 60);
+    t = time - elapsed - 1.5;
+    for (let i = 0; i < 90; i++) simulate(1 / 60);
+    if (crowd.visible) mood.value = pose;
+    else state.value = pose;
+    const steps = Math.ceil(elapsed * 60);
+    for (let i = 0; i < steps; i++) simulate(elapsed / steps);
     draw(0);
     return stats.textContent;
   },

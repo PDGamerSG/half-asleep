@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import type { CreateStudent, Student } from '../contracts';
-import { damp, fallback, joint, loadModel, matte, skinGeometry, type Binding, type Parts } from './model';
+import { damp, emptySkin, fallback, joint, loadModel, skinGeometry, type Binding, type Parts } from './model';
 
 const { PI, sin, cos, abs } = Math;
 const { smoothstep } = THREE.MathUtils;
 type Mood = Parameters<Student['setMood']>[0];
-const enum Link { Seat, Back, Head, Eyes, Elbow, Drop, Pool, Sleeve0, Sleeve1, Rest }
+const enum Link { Seat, Back, Head, Eyes, Elbow, Drop, Pool, Sleeve0, Sleeve1, Rest, Hair }
 
 const wardrobe = [
   [0xb66842, 0x346977, 0x000000, 'Hood Strings Cans Cap Fringe MateFace Band0 Band1 Drool Puddle'],
@@ -43,7 +43,7 @@ function outfit(parts: Parts, variant: number) {
     if (name === 'Puddle') bone = Link.Pool;
     const tint = tintSkin.has(name) ? skin : fabric.has(name) ? cloth :
       name === 'Scarf' || name === 'Drape' || name === 'Turban' ? accent : 0xffffff;
-    return hair ? [name, bone, tint, Link.Back, 0.92, 1.15] : [name, bone, tint];
+    return hair ? [name, bone, tint, Link.Hair, 0.92, 1.15] : [name, bone, tint];
   });
   const geometry = skinGeometry(parts, bindings);
   variants.set(variant, geometry);
@@ -52,21 +52,24 @@ function outfit(parts: Parts, variant: number) {
 
 let seatNumber = 0;
 export const createStudent: CreateStudent = variant => {
-  variant = Math.abs(Math.trunc(variant)) % wardrobe.length;
+  // Keep the benchmate unique even when a caller passes raw seat numbers.
+  variant = Math.abs(Math.trunc(variant));
+  if (variant) variant = 1 + (variant - 1) % (wardrobe.length - 1);
   const mate = variant === 0;
   const group = new THREE.Group();
   group.name = mate ? 'Benchmate' : 'Student ' + variant;
-  const model = new THREE.SkinnedMesh(new THREE.BufferGeometry(), matte);
+  const model = emptySkin();
   const seat = joint(model, 'Seat');
   const back = joint(seat, 'Back', 0, 0.58, 0);
   const head = joint(back, 'Head', 0, 0.495, 0.035);
   const eyes = joint(head, 'Lids', 0, 0.106, 0.099);
   const elbow = joint(seat, 'Elbow', 0.15, 0.79, 0.38);
   const rest = joint(seat, 'Rest');
+  const hair = joint(back, 'Hair', 0, 0.495, 0.035);
   const sleeves = [-1, 1].map(side => joint(seat, 'Sleeve', side * 0.1845, 0.98));
   const drop = joint(seat, 'Drop');
   const pool = joint(seat, 'Pool');
-  model.bind(new THREE.Skeleton([seat, back, head, eyes, elbow, drop, pool, ...sleeves, rest]));
+  model.bind(new THREE.Skeleton([seat, back, head, eyes, elbow, drop, pool, ...sleeves, rest, hair]));
   model.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.72, 0.17), 0.85);
   group.add(model);
   const phase = (++seatNumber * 2.39996) % (2 * PI);
@@ -80,6 +83,7 @@ export const createStudent: CreateStudent = variant => {
     viewer.setFromMatrixPosition(camera.matrixWorld);
   };
   const ready = loadModel('students').then(parts => {
+    model.boundingBox = null;
     model.geometry = outfit(parts, variant);
   }).catch(() => {
     const [skin, cloth] = wardrobe[variant];
@@ -93,7 +97,7 @@ export const createStudent: CreateStudent = variant => {
     }
   });
 
-  return {
+  const character: ReturnType<CreateStudent> = {
     group, ready,
     setMood(next) {
       if (mood === next) return;
@@ -133,6 +137,10 @@ export const createStudent: CreateStudent = variant => {
           if (facing > PI + 0.35) facing -= 2 * PI;
         }
       }
+      // Carry long hair around with the stare, but let it hang down the
+      // back during a nod. Otherwise the ends poke through the sweater.
+      hair.rotation.y = facing * stare;
+      head.position.y = 0.495 + 0.012 * stare;
       head.rotation.set((-0.105 + 0.044 * sin(1.35 * t)) * idle + 0.52 * sag + 0.623 * nap,
         0.11 * sin(t * 0.81) * idle + 0.98 * nap + 0.79 * shove + facing * stare,
         0.044 * cos(t * 1.6) * idle - 0.044 * jab, 'XYZ');
@@ -151,4 +159,6 @@ export const createStudent: CreateStudent = variant => {
       }
     },
   };
+  character.update(0, 1);
+  return character;
 };

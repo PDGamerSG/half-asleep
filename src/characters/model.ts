@@ -20,6 +20,15 @@ export function loadModel(name: string): Promise<Parts> {
   return result;
 }
 
+// A zero-length position buffer keeps bounds queries safe while loading
+// or if a scene manager traverses the fallback instead of the GLB.
+export function emptySkin() {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute([], 3));
+  geometry.setIndex([]);
+  return new THREE.SkinnedMesh(geometry, matte);
+}
+
 export function joint(parent: THREE.Object3D, name: string, x = 0, y = 0, z = 0) {
   const bone = new THREE.Bone();
   bone.name = name;

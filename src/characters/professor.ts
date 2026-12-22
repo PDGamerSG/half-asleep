@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CreateProfessor, ProfState } from '../contracts';
-import { damp, fallback, joint, loadModel, matte, skinGeometry, type Binding } from './model';
+import { damp, emptySkin, fallback, joint, loadModel, matte, skinGeometry, type Binding } from './model';
 
 const { sin, cos, PI } = Math;
 const { clamp, smoothstep } = THREE.MathUtils;
@@ -80,7 +80,7 @@ function arm(parent: THREE.Bone, side: number) {
 export const createProfessor: CreateProfessor = () => {
   const group = new THREE.Group();
   group.name = 'Professor';
-  const model = new THREE.SkinnedMesh(new THREE.BufferGeometry(), matte);
+  const model = emptySkin();
   group.add(model);
   const feet = joint(model, 'Pivot');
   const body = joint(feet, 'Waist', 0, 0.98);
@@ -94,6 +94,13 @@ export const createProfessor: CreateProfessor = () => {
   const left = arm(body, 1);
   const right = arm(body, -1);
   const hand = left.wrist;
+  // A single forgiving target stays centred on the palm, independent of
+  // finger mesh swaps. Material visibility keeps it out of all passes.
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.name = 'HandTarget';
+  hit.position.set(0, 0.096, 0.008);
+  hit.scale.set(0.119, 0.124, 0.056);
+  hand.add(hit);
   const open = joint(hand, 'Palm');
   const point = joint(hand, 'Index');
   const six = joint(hand, 'SixDigits');
@@ -104,7 +111,7 @@ export const createProfessor: CreateProfessor = () => {
   const aim = new THREE.Vector3(0, 1.22, 5);
   const relative = aim.clone();
   let state: ProfState = 'lecturing';
-  let anomaly = false, weight = 0, voice = 0;
+  let anomaly = false, weight = 1, voice = 0;
   let gazeX = 0, gazeY = 0, speech = 0, age = 0;
   let write = 0, stare = 0, ask = 0, rage = 0, raise = 0, turn = 0;
   let startYaw = 0, startZ = 0;
@@ -135,6 +142,7 @@ export const createProfessor: CreateProfessor = () => {
   model.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.91, -0.22), 1.39);
   model.castShadow = true;
   const ready = loadModel('professor').then(parts => {
+    model.boundingBox = null;
     model.geometry = skinGeometry(parts, skin);
     function mount(parent: THREE.Bone, name: string, x = 0, y = 0, z = 0) {
       const mesh = new THREE.Mesh(parts.get(name)!, name === 'Frames' ? frames : matte);
@@ -168,8 +176,8 @@ export const createProfessor: CreateProfessor = () => {
     }
   });
 
-  return {
-    group, hand, ready,
+  const character: ReturnType<CreateProfessor> = {
+    group, hand: hit, ready,
     setState(next) {
       if (next === state) return;
       state = next;
@@ -204,7 +212,7 @@ export const createProfessor: CreateProfessor = () => {
         feet.position.z = startZ * turn;
       } else {
         turn = 0;
-        feet.rotation.y = damp(feet.rotation.y, writing ? PI : 0, 7.2, dt);
+        feet.rotation.y = damp(feet.rotation.y, writing ? PI : 0.65 * gazeX * raise, 7.2, dt);
         feet.position.z = damp(feet.position.z, writing ? -0.713 : 0, 8.1, dt);
       }
       const pivot = turn * (1 - turn) * 4;
@@ -212,7 +220,7 @@ export const createProfessor: CreateProfessor = () => {
       relative.y -= 1.57;
       const yaw = clamp(Math.atan2(relative.x, relative.z), -1.16, 1.16);
       const pitch = clamp(-Math.atan2(relative.y, Math.hypot(relative.x, relative.z)), -0.5, 0.5);
-      const track = Math.max(weight, urgent) * (1 - write) * (1 - turn);
+      const track = weight * (1 - write) * (1 - turn);
       gazeX = damp(gazeX, yaw * track, 12, dt);
       gazeY = damp(gazeY, pitch * track, 12, dt);
       const shake = rage * sin(t * 56);
@@ -225,9 +233,9 @@ export const createProfessor: CreateProfessor = () => {
       body.position.x = -0.012 * sway + 0.004 * shake;
       head.rotation.set(-lean * 0.76 + gazeY * 0.81 + 0.11 * stare - 0.15 * write
         + 0.05 * sin(t * 4.3) * still - 0.03 * shake,
-        gazeX * 0.57 - 0.61 * pivot - 0.28 * write + 0.14 * sin(t * 1.71) * still + 0.032 * shake,
+        gazeX * 0.57 * (1 - raise) - 0.61 * pivot - 0.28 * write + 0.14 * sin(t * 1.71) * still + 0.032 * shake,
         -0.056 * still + 0.07 * ask - 0.085 * stare + 0.024 * shake, 'YXZ');
-      eyes.position.x = 0.0054 * gazeX + 0.003 * sin(2 * t) * still;
+      eyes.position.x = 0.0054 * gazeX * (1 - raise) + 0.003 * sin(2 * t) * still;
       eyes.position.y = 0.1275 - 0.006 * gazeY + 0.004 * stare;
       const blink = Math.pow(Math.max(0, cos(1.95 * t + 0.48 * sin(t * 2.4))), 240) * (1 - stare);
       eyes.position.z = 0.119 - blink * 0.012;
@@ -266,7 +274,7 @@ export const createProfessor: CreateProfessor = () => {
       left.pose(0.29 + 0.2 * raise + 0.13 * pointing, -0.92 + 0.59 * raise + 1.04 * pointing + 0.25 * wave,
         0.13 + 0.66 * raise + 0.9 * pointing + 0.28 * wave, 0.12 + 0.13 * raise - (0.22 - 0.54 * gazeX) * pointing,
         -0.79 + 1.7 * raise + 0.86 * pointing + 0.91 * wave, 0.34 + 0.67 * pointing + 0.55 * wave,
-        other * (2.77 - 1.57 * ask - 1.41 * wave), -0.15 - 1.06 * wave - (0.14 - 0.68 * gazeX) * pointing, -0.17 * other + 0.07 * pointing);
+        other * (2.77 - 1.57 * ask - 1.41 * wave) - 0.55 * lean * raise, -0.15 - 1.06 * wave - (0.14 - 0.68 * gazeX) * pointing, -0.17 * other + 0.07 * pointing);
       const abnormal = raise > 0.5;
       six.visible = abnormal;
       point.visible = !abnormal && ask > 0.45;
@@ -274,4 +282,6 @@ export const createProfessor: CreateProfessor = () => {
       hand.scale.setScalar(1 + 0.57 * raise);
     },
   };
+  character.update(0, 1);
+  return character;
 };
