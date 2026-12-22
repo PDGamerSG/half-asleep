@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Half-Asleep · Character rehearsal</title>
+<style>
+  body { margin:0; background:#21463a; color:#fff7d8; font:15px system-ui }
+  canvas { display:block }
+  section { position:fixed; bottom:1em; left:1em; display:flex; gap:.75em; flex-wrap:wrap; align-items:center; }
+  select,button { color:inherit; font:inherit; padding:.48em; background:#17302f; border:1px solid #6f9482; border-radius:.3em }
+</style>
+</head>
+<body>
+<section>
+<select id="view" aria-label="View"><option>portrait</option><option>full</option><option>front bench</option><option>back row</option><option>class</option><option>class rear</option><option>mate</option></select>
+<select id="state" aria-label="Professor state"><option>lecturing</option><option>writing</option><option>turning</option><option>staring</option><option>asking</option><option>angry</option></select>
+<select id="mood" aria-label="Student mood"><option>awake</option><option>nodding</option><option>asleep</option><option>nudge</option><option>staring</option></select>
+<label><input id="six" type="checkbox">Six fingers</label>
+<label><input id="talk" type="checkbox" checked>Speak</label>
+<button id="pause">Pause</button><output></output>
+</section>
+<script type="module" src="./characters.ts"></script>
+</body>
+</html>
