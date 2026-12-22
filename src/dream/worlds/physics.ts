@@ -100,14 +100,14 @@ export function physics(ctx: Ctx): World {
   group.add(mist(ctx, Array.from({ length: 46 }, (_, i) => {
     const a = (i / 46) * 6.283 + r() * 0.2, d = 18 + r() * 90;
     return { x: Math.cos(a) * d, z: Math.sin(a) * d, y: height(Math.cos(a) * d, Math.sin(a) * d) + 0.6, s: 9 + d * 0.18, h: 2.4 + d * 0.05 };
-  }), 0xff9a94, 0.5));
+  }), 0xf58a96, 0.36));
 
   return {
     group, colliders: [],
     mood: {
       zen: 0x1c10a0, mid: 0x8a34c4, hor: 0xff6a4c, nad: 0x5a34b8, sun: 0xff8a3a, sunDir: [0.27, 0.17, -1], sunK: [6, 0.24],
-      key: 0xffa060, keyK: 2.1, keyDir: [0.5, 0.36, -0.7], ambUp: 0x6a4be8, ambDn: 0xf0607c, ambK: 0.55, rim: 0xffb27a,
-      shade: [0.42, 2.6, 1.4, 0.2], fog: [0.0042, 0.96, 0, 0.16],
+      key: 0xffa060, keyK: 2.1, keyDir: [0.5, 0.36, -0.7], ambUp: 0x6a4be8, ambDn: 0xf0607c, ambK: 0.46, rim: 0xffb27a,
+      shade: [0.26, 2.6, 1.4, 0.2], fog: [0.0042, 0.96, 0, 0.16],
       dust: { col: 0xffd2a0, k: 1.5, size: 0.028, vel: [0.12, 0.16, 0.05] },
     },
     height: (x, z) => {

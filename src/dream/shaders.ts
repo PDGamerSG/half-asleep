@@ -143,11 +143,12 @@ void main(){
     vec2 q = vW.xz * 0.03 + uTime*vec2(0.0016, 0.0009);
     float b0 = textureLod(uNoise, q, 2.0).b, bx = textureLod(uNoise, q + vec2(0.012, 0.0), 2.0).b, bz = textureLod(uNoise, q + vec2(0.0, 0.012), 2.0).b;
     float wisp = texture2D(uNoise, vW.xz*0.05 - uTime*0.003).r;
-    N = normalize(N + vec3(b0 - bx, 0.0, b0 - bz) * 2.3 * (0.35 + 0.65*near));
+    N = normalize(N + vec3(b0 - bx, 0.0, b0 - bz) * (1.2 + 4.6*near));
     // Creases hold violet shade, crowns catch the sun.
-    float crown = smoothstep(-2.2, 2.4, vW.y*mix(0.16, 1.0, near) + (b0 - 0.5)*2.6 + (wisp - 0.5)*1.4);
-    crown = mix(crown, smoothstep(0.15, 1.0, N.y), 0.45);
-    alb = mix(vec3(0.17, 0.09, 0.62), vec3(1.0, 0.84, 0.80), crown);
+    float crown = smoothstep(-1.5, 2.7, vW.y*mix(0.16, 1.0, near) + (b0 - 0.5)*4.0 + (wisp - 0.5)*2.4);
+    crown = mix(crown, smoothstep(0.35, 1.0, N.y), 0.4);
+    crown *= mix(1.0, smoothstep(0.12, 0.72, b0), 0.62*near);
+    alb = mix(vec3(0.17, 0.09, 0.66), vec3(1.0, 0.82, 0.78), crown);
     trans = 0.35 + 0.65*crown;
   #elif defined(DUNE)
     vec2 q = vW.xz;
