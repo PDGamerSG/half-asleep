@@ -42,7 +42,7 @@
 .retro :focus-visible { outline: 2px dotted #fff; outline-offset: 3px; box-shadow: none; }
 .site footer { margin-top: 12px; text-align: center; font: 400 18px/1.2 var(--px); color: #b9adf5; }
 @media (max-width: 760px) {
-  .cols { grid-template-columns: minmax(0, 1fr); } .games { order: -1; } .site header { grid-template-columns: 0 1fr 0; } .site header .px { display: none; }
+  .cols { grid-template-columns: minmax(0, 1fr); } .games { order: -1; } .site header { grid-template-columns: minmax(0, 1fr); } .site header .px, .zs { display: none; } .retro .wordmark { max-width: 310px; }
   .hero { grid-template-columns: minmax(0, 1fr); } .retro .levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -57,7 +57,7 @@
 .hud .spare > :last-child { width: 9.5em; height: 2.7em; } .hud .spare > :last-child .cap b { white-space: nowrap; font: 700 .98em/1 var(--sans); inset: .14em .34em .6em; }
 .hud .spare { grid-column: 1 / -1; } .hud.touch .spare > :last-child { width: 7.5em; height: 3.7em; }
 @media (max-height: 480px) {
-  .site header { grid-template-columns: 1fr; } .retro .wordmark { width: 190px; } .site header .px { display: none; } .site { padding-top: 4px; } .marquee { margin: 0 0 6px; padding: 3px 0; font-size: 17px; }
+  .site header { grid-template-columns: 1fr; } .retro .wordmark { width: 170px; } .site header .px, .zs { display: none; } .retro .levels { grid-template-columns: repeat(4, minmax(0, 1fr)); } .site { padding-top: 4px; } .marquee { margin: 0 0 6px; padding: 3px 0; font-size: 17px; }
   .hero { grid-template-columns: 230px minmax(0, 1fr); padding: 9px 12px; } .retro .hero h2 { font-size: 23px; margin-bottom: 4px; } .hero .play { font-size: 24px; min-height: 44px; } .zone-go { margin-top: 6px; }
   .sheet.brief { padding: .8em 1.2em; gap: .45em; } .brief-pic { height: 3.6em; padding: .2em; } .brief-pic svg { height: 100%; } .brief h2 { font-size: 1.5em; } .brief li { gap: .25em; font-size: .86em; }
   .hud.touch .spare > :last-child { height: 2.6em; } .ha .coach { font-size: 1.35em; top: 27%; }
