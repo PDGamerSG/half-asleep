@@ -74,6 +74,7 @@ export async function verdict(layer: Layer, j: Judgement): Promise<void> {
     h('div', { class: 'verdict-sheet sheet ruled' }, art(m.mark, 'pen-mark'), h('div', { class: 'stamp' }, m.word),
       h('blockquote', {}, j.reply), h('p', { class: 'source' }, SOURCE[j.source]),
       button('Sit down', () => undefined, 'btn plain', 'Enter'))]);
-  await dismissed(page.el, 2600 + j.reply.length * 45, 500);
+  // A spoken reply needs time to arrive and to finish.
+  await dismissed(page.el, j.voice ? 4000 + j.reply.length * 80 : 2600 + j.reply.length * 45, 500);
   await page.close();
 }

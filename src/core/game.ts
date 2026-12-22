@@ -160,10 +160,13 @@ export class Game {
     this.classroom.writeBoard('SURPRISE EXAM', ['No talking', 'No sleeping']);
     const items = buildExam(w.notes, w.seed);
     const answers = await this.ui.exam(items, async (item, answer) => {
+      this.audio.stopVoice();
       const j = await this.ai.judge({ fact: item.fact, answer, heard: item.heard, lies: this.lies, context: 'exam' });
+      if (j.voice) this.audio.say(`live${++this.live}`, j.reply, 0, j.voice);
       this.audio.play(j.verdict === 'caught' ? 'caught' : 'correct');
       return j;
     }, w.notes);
+    this.audio.stopVoice();
     const blocks = w.nights.flat();
     const examPct = gradeExam(answers, blocks.filter((b) => b === 'assignment').length);
     const sleepBlocks = blocks.filter((b) => b === 'sleep').length;
@@ -326,7 +329,7 @@ export class Game {
     if (j.verdict === 'caught') { this.prof.setState('angry'); this.audio.play('laugh', 0.5); } else this.audio.play('correct');
     if (j.voice) this.audio.say(`live${++this.live}`, j.reply, 0, j.voice);
     else if (j.verdict === 'caught') this.audio.say('caught', 'Were you sleeping in my class?', 2.5); else this.audio.say('good', 'Hm. Acceptable.', 1.6);
-    await this.ui.verdict(j); this.focusOn = false; this.ui.showHud(true);
+    await this.ui.verdict(j); if (j.voice) this.audio.stopVoice(); this.focusOn = false; this.ui.showHud(true);
     if (this.sim !== sim) return;
     this.input.clear(); this.frozen = false; sim.applyJudgement(j); this.prof.setState(sim.prof.state);
   }
