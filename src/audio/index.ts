@@ -1,7 +1,7 @@
 import type { AudioEngine, LectureId, Sfx } from '../contracts';
 import { Graph } from './graph';
 import { mumble } from './mumble';
-import { renderBed, type BedId } from './music';
+import { BEDS, renderBed, type BedId } from './music';
 import { ROOM_SFX, SFX, SFX_GAIN } from './sfx';
 
 type Kind = Parameters<AudioEngine['ambience']>[0];
@@ -58,6 +58,8 @@ export function createAudio(): AudioEngine {
 
   async function preload(): Promise<void> {
     for (const id of (await manifest()) ?? []) await file(id);
+    // Then compose the rest of the soundtrack one loop at a time, so nothing starts late.
+    for (const id of Object.keys(BEDS) as BedId[]) await bed(id).catch(() => null);
   }
 
   function bed(id: BedId): Promise<AudioBuffer> {

@@ -1,7 +1,7 @@
 import { impulse } from './synth';
 
 /** Mix levels, tuned against measured loudness in dev/audio.html. */
-export const LEVEL = { voice: 1, classroom: 1, dream: 1, music: 1, sfx: 0.8, room: 0.8 };
+export const LEVEL = { voice: 0.72, dream: 1.15, music: 1, sfx: 1 };
 
 /**
  * voice ─ analyser ─┐
@@ -30,10 +30,10 @@ export class Graph {
     const gain = (v: number) => { const g = ctx.createGain(); g.gain.value = v; return g; };
     this.volume = gain(0.8);
     const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -9; limiter.knee.value = 6; limiter.ratio.value = 20;
+    limiter.threshold.value = -4; limiter.knee.value = 3; limiter.ratio.value = 20;
     limiter.attack.value = 0.002; limiter.release.value = 0.16;
     // Browsers add make-up gain to compressors; this takes it back out.
-    const makeup = gain(0.62);
+    const makeup = gain(0.77);
     const clip = ctx.createWaveShaper();
     const curve = new Float32Array(2049);
     for (let i = 0; i < 2049; i++) {
@@ -85,8 +85,8 @@ export class Graph {
   setDrowsy(d: number, dreaming: number, tau = 0.09): void {
     this.ramp(this.lows[0]!.frequency, 15000 * (430 / 15000) ** d ** 0.75, tau);
     this.ramp(this.lows[1]!.frequency, 15000 * (520 / 15000) ** d ** 0.75, tau);
-    this.ramp(this.dry.gain, 1 - 0.62 * d, tau);
-    this.ramp(this.hall.gain, 0.12 + 0.7 * d, tau);
+    this.ramp(this.dry.gain, 1 - 0.86 * d, tau);
+    this.ramp(this.hall.gain, 0.12 + 0.26 * d, tau);
     this.ramp(this.wobble.gain, 260 * d, tau);
     this.ramp(this.droop.offset, -115 * d * d, tau * 2);
     this.ramp(this.dream.gain, LEVEL.dream * dreaming ** 1.4, tau * 2);

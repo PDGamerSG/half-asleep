@@ -1,5 +1,5 @@
 import type { Sfx } from '../contracts';
-import { hz, noise, seeded, throat, tone } from './synth';
+import { drive, hz, noise, seeded, throat, tone } from './synth';
 
 type Ctx = BaseAudioContext;
 type Player = (c: Ctx, out: AudioNode, t: number) => void;
@@ -9,8 +9,8 @@ export const ROOM_SFX: ReadonlySet<Sfx> = new Set(['chalk', 'bell', 'laugh', 'pa
 
 /** Final trim per effect, set from measured peaks and loudness (see dev/audio.html). */
 export const SFX_GAIN: Record<Sfx, number> = {
-  slap: 1, headBang: 1, cramp: 1, gasp: 1, chalk: 1, bell: 1, alarm: 1, pageTurn: 1, pen: 1, elbow: 1, doorOpen: 1,
-  fakeWake: 1, realWake: 1, suspicion: 1, correct: 1, caught: 1, click: 1, snore: 1, laugh: 1,
+  slap: 1.15, headBang: 0.95, cramp: 0.8, gasp: 1, chalk: 0.75, bell: 1.2, alarm: 0.9, pageTurn: 0.75, pen: 1, elbow: 0.75, doorOpen: 1.25,
+  fakeWake: 0.65, realWake: 0.65, suspicion: 0.5, correct: 0.6, caught: 0.8, click: 0.7, snore: 1.45, laugh: 1,
 };
 
 /** Electric-piano ping used by the friendly sounds. */
@@ -37,6 +37,8 @@ function wake(c: Ctx, out: AudioNode, t: number, wrong: boolean) {
 export const SFX: Record<Sfx, Player> = {
   slap(c, out, t) {
     noise(c, out, t, 0.05, { f: 700, f1: 2600, q: 0.9, peak: 0.16, attack: 0.045 });
+    const room = out;
+    out = drive(c, out, 1.7);
     const s = t + 0.045;
     // Crack, palm, cheek, and fingers landing a hair after the palm.
     noise(c, out, s, 0.05, { type: 'highpass', f: 1500, q: 0.5, peak: 1.0, attack: 0.0006 });
@@ -44,21 +46,23 @@ export const SFX: Record<Sfx, Player> = {
     noise(c, out, s + 0.011, 0.06, { f: 2700, q: 0.8, peak: 0.8, attack: 0.0008 }, 2);
     tone(c, out, s, 0.13, { f: 230, f1: 74, peak: 0.85, attack: 0.001 });
     // Slap-back from the far wall: everyone heard that.
-    noise(c, out, s + 0.085, 0.1, { f: 1300, q: 0.7, peak: 0.17, attack: 0.002, pan: -0.5 }, 1.5);
-    noise(c, out, s + 0.13, 0.14, { f: 1000, q: 0.7, peak: 0.1, attack: 0.004, pan: 0.5 }, 2.5);
+    noise(c, room, s + 0.085, 0.1, { f: 1300, q: 0.7, peak: 0.17, attack: 0.002, pan: -0.5 }, 1.5);
+    noise(c, room, s + 0.13, 0.14, { f: 1000, q: 0.7, peak: 0.1, attack: 0.004, pan: 0.5 }, 2.5);
   },
   headBang(c, out, t) {
+    const pen = out;
+    out = drive(c, out, 1.4);
     tone(c, out, t, 0.42, { f: 118, f1: 46, glide: 0.16, peak: 1.0, attack: 0.002 });
     [[147, 0.5, 0.26], [238, 0.34, 0.2], [391, 0.24, 0.13], [655, 0.13, 0.08]].forEach(([f, p, d]) => tone(c, out, t, d!, { f: f!, f1: f! * 0.97, peak: p!, attack: 0.001 }));
     noise(c, out, t, 0.06, { type: 'lowpass', f: 1300, peak: 0.6, attack: 0.001 });
     // The pen bounces, gives up, and rolls.
     let at = t + 0.17, gap = 0.125, level = 0.22;
     for (let i = 0; i < 9; i++) {
-      tone(c, out, at, 0.035, { wave: 'triangle', f: 2900 + (i % 3) * 420, peak: level, attack: 0.0008, pan: 0.2 + i * 0.05 });
-      noise(c, out, at, 0.018, { f: 5200, q: 2, peak: level * 0.9, attack: 0.0006, pan: 0.2 + i * 0.05 }, i * 0.3);
+      tone(c, pen, at, 0.035, { wave: 'triangle', f: 2900 + (i % 3) * 420, peak: level, attack: 0.0008, pan: 0.2 + i * 0.05 });
+      noise(c, pen, at, 0.018, { f: 5200, q: 2, peak: level * 0.9, attack: 0.0006, pan: 0.2 + i * 0.05 }, i * 0.3);
       at += gap; gap = Math.max(0.028, gap * 0.74); level *= 0.86;
     }
-    noise(c, out, at, 0.3, { f: 1900, q: 3, peak: 0.045, attack: 0.05, pan: 0.6 });
+    noise(c, pen, at, 0.3, { f: 1900, q: 3, peak: 0.045, attack: 0.05, pan: 0.6 });
   },
   cramp(c, out, t) {
     // A tendon creaking tighter and tighter, then letting go with a sad twang.

@@ -112,6 +112,17 @@ export function noise(ctx: BaseAudioContext, out: AudioNode, t: number, dur: num
   return f;
 }
 
+/** Tape-style saturation: turns a tall thin peak into something that lands. Output never passes 1. */
+export function drive(ctx: BaseAudioContext, out: AudioNode, amount: number): AudioNode {
+  const s = ctx.createWaveShaper(), curve = new Float32Array(1025);
+  for (let i = 0; i < 1025; i++) curve[i] = Math.tanh((i / 512 - 1) * 4 * amount) / Math.tanh(4 * amount);
+  s.curve = curve;
+  const g = ctx.createGain();
+  g.gain.value = 0.25;
+  g.connect(s).connect(out);
+  return g;
+}
+
 /** Formant frequencies (Hz) of an older male throat, one row per vowel. */
 export const VOWELS: Record<string, [number, number, number]> = {
   a: [690, 1150, 2400], e: [460, 1750, 2450], i: [290, 2050, 2750], o: [440, 820, 2350], u: [310, 780, 2250], m: [240, 900, 2100],

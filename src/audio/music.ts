@@ -120,8 +120,8 @@ const title: Bed = {
     const chords = [[53, 57, 60, 64], [50, 57, 60, 65], [55, 58, 62, 65], [48, 58, 62, 64], [53, 57, 60, 64], [45, 55, 61, 65], [46, 56, 61, 65], [48, 58, 62, 64]];
     chords.forEach((ch, bar) => {
       const b = bar * 4;
-      tone(k.c, warm, swing(b), 1.5, { f: hz(ch[0]! - 12), peak: 0.34, attack: 0.012 });
-      tone(k.c, warm, swing(b + 2.5), 0.9, { f: hz(ch[0]! - 5), peak: 0.2, attack: 0.012 });
+      tone(k.c, warm, swing(b), 1.5, { f: hz(ch[0]! - 12), peak: 0.3, attack: 0.012, hold: 0.45 });
+      tone(k.c, warm, swing(b + 2.5), 0.9, { f: hz(ch[0]! - 5), peak: 0.18, attack: 0.012, hold: 0.3 });
       ch.slice(1).forEach((m, i) => {
         rhodes(k, warm, swing(b + 1) + i * 0.018, m, 0.75, 0.085);
         rhodes(k, warm, swing(b + 2.5) + i * 0.024, m, 1.1, 0.07);
@@ -138,7 +138,7 @@ const title: Bed = {
       [8, 70, 1, 0.21], [9, 67, 0.5, 0.16, 30, 0.05], [9.5, 70, 0.5, 0.15, 50, 0.1], [10, 74, 1.6, 0.17, 110, 0.18],
       [12, 72, 2.6, 0.13, 420, 0.32],
       // Nothing. Then awake! Definitely awake. Was never asleep.
-      [15.5, 84, 0.22, 0.34], [15.75, 81, 0.2, 0.28], [16, 84, 0.4, 0.36],
+      [15.5, 84, 0.22, 0.3], [15.75, 81, 0.2, 0.26], [16, 84, 0.4, 0.31],
       [17, 69, 0.5, 0.2], [17.5, 72, 0.5, 0.22], [18, 77, 1.4, 0.27], [19.5, 79, 0.5, 0.2],
       [20, 76, 1, 0.23], [21, 73, 0.5, 0.18], [21.5, 69, 1.6, 0.2],
       [24, 73, 1, 0.21], [25, 70, 0.6, 0.16, 40, 0.08], [26, 68, 1.4, 0.15, 130, 0.2],
@@ -154,12 +154,12 @@ const title: Bed = {
 };
 
 const classroom: Bed = {
-  length: 28, tail: 2.5, level: -37,
+  length: 28, tail: 2.5, level: -34,
   build(k) {
     const { c, r, L } = k;
     // Ceiling fan: air, three blades, mains hum, and the one screw nobody has tightened.
     bedNoise(k, 'brown', 'lowpass', 420, 0.6, 0.5, Math.round(3.6 * L), 0.34);
-    bedNoise(k, 'white', 'bandpass', 900, 0.5, 0.02, Math.round(3.6 * L), 0.5);
+    bedNoise(k, 'white', 'bandpass', 800, 0.5, 0.05, Math.round(3.6 * L), 0.5);
     drone(k, 100, 0.016); drone(k, 200, 0.007);
     const turn = L / Math.round(1.2 * L);
     for (let t = 0.3; t < L; t += turn) tone(c, k.hits, t, 0.03, { f: 1720, f1: 1300, peak: 0.011, attack: 0.001, pan: 0.15 });
@@ -179,7 +179,7 @@ const classroom: Bed = {
           const at = t + i * 0.19 + r() * 0.05;
           th.vowel('aeiou'[Math.floor(r() * 5)]!, at);
           th.osc.frequency.setTargetAtTime(f0 * (0.9 + r() * 0.3), at, 0.04);
-          th.amp.gain.setTargetAtTime(0.07 + r() * 0.05, at, 0.02);
+          th.amp.gain.setTargetAtTime(0.12 + r() * 0.08, at, 0.02);
           th.amp.gain.setTargetAtTime(0.004, at + 0.1, 0.025);
         }
         th.amp.gain.setTargetAtTime(0, t + n * 0.19, 0.03);
@@ -198,7 +198,7 @@ const classroom: Bed = {
 };
 
 const night: Bed = {
-  length: 24, tail: 2, level: -34,
+  length: 24, tail: 2, level: -31,
   build(k) {
     const { c, r, L } = k;
     bedNoise(k, 'brown', 'lowpass', 260, 0.5, 0.16, 3, 0.4);

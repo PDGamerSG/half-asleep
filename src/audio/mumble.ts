@@ -25,7 +25,7 @@ export function mumble(c: BaseAudioContext, out: AudioNode, t: number, text: str
   const beats = syllables(text), r = seeded(text.length * 31);
   const len = Math.min(dur * 0.9, beats.length * 0.26 + 0.5);
   const body = c.createGain();
-  body.gain.value = 0.9;
+  body.gain.value = 1.9;
   body.connect(out);
   const th = throat(c, body, t, len + 0.2, 118);
   beats.forEach((b, i) => {

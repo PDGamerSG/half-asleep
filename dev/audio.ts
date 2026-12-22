@@ -67,13 +67,15 @@ function seam(b: AudioBuffer) {
   return { step: Math.round((Math.abs(d[0]! - d[n - 1]!) / (near || 1)) * 100) / 100, before: db(rms(n - 6400)), after: db(rms(0)) };
 }
 
-async function measure() {
+async function measure(quick = false) {
   const rows: Record<string, unknown> = {};
   for (const s of Object.keys(SFX) as Sfx[]) {
     const raw = await offline(3, (c) => { const g = c.createGain(); g.gain.value = SFX_GAIN[s]; g.connect(c.destination); SFX[s](c, g, 0.01); });
     const mix = await offline(3, (c) => { const g = new Graph(c), t = c.createGain(); t.gain.value = SFX_GAIN[s]; t.connect(ROOM_SFX.has(s) ? g.room : g.sfx); g.setVolume(1); SFX[s](c, t, 0.05); });
+    if (quick) { rows[s] = [stats(raw).peak, stats(raw).loudest, '->', stats(mix).peak, stats(mix).loudest]; continue; }
     rows[`sfx ${s}`] = { ...stats(raw), out: stats(mix).peak, outLoudest: stats(mix).loudest };
   }
+  if (quick) return rows;
   const beds = {} as Record<BedId, AudioBuffer>;
   for (const id of Object.keys(BEDS) as BedId[]) {
     const t = performance.now();
@@ -102,4 +104,4 @@ $('measure').onclick = async () => {
   $('out').textContent = 'Measuring...';
   $('out').textContent = Object.entries(await measure()).map(([k, v]) => `${k.padEnd(28)} ${JSON.stringify(v)}`).join('\n');
 };
-Object.assign(window, { audio, measure, renderBed });
+Object.assign(window, { audio, measure, renderBed, stats });
