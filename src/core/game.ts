@@ -8,6 +8,7 @@ import { LECTURES, lectureForDay } from '../content/lectures';
 import { createDream, dreamLine } from '../dream';
 import { createUI } from '../ui';
 import { Compositor, type EyeUniforms } from './compositor';
+import { ContactShadows } from './contact';
 import { buildExam, gradeExam, pickEnding } from './exam';
 import { Input } from './input';
 import { loadBest, loadWeek, newWeek, saveBest, saveWeek, type WeekState } from './save';
@@ -26,6 +27,7 @@ export class Game {
   private camera = new THREE.PerspectiveCamera(62, 1, 0.05, 120);
   private classroom; private dream; private prof; private students; private mate;
   private ui: UI; private audio: AudioEngine; private ai; private eyes; private input: Input;
+  private shadows: ContactShadows;
   private scene: Scene = 'title';
   private sim: LectureSim | null = null;
   private frozen = false;
@@ -48,7 +50,6 @@ export class Game {
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
-    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.comp = new Compositor(this.renderer);
     this.ui = createUI(uiRoot); this.audio = createAudio(); this.ai = createAI(); this.eyes = createEyeTracker();
     this.input = new Input(canvas);
@@ -64,6 +65,9 @@ export class Game {
     this.mate = createStudent(0);
     this.mate.group.position.copy(this.classroom.mateSeat.position); this.mate.group.rotation.y = this.classroom.mateSeat.rotationY;
     this.classroom.scene.add(this.mate.group);
+    this.shadows = new ContactShadows(this.students.length + 2);
+    this.classroom.scene.add(this.shadows.mesh);
+    [...this.students, this.mate].forEach((s, i) => this.shadows.set(i + 1, s.group.position.x, 0, s.group.position.z, 0.95, 0.8));
     this.camera.position.set(0, 1.22, 0);
     this.ui.onTouchKey((k, d) => this.input.setTouch(k, d));
     this.audio.setVolume(this.ui.settings.volume);
@@ -72,6 +76,10 @@ export class Game {
     addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
     addEventListener('resize', () => this.resize());
     this.input.onEscape = () => void this.pause();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) void this.pause(); });
+    canvas.addEventListener('webglcontextlost', () => { root.textContent = 'The lights went out. Reload to get back to class.'; document.body.classList.remove('ready'); });
+    canvas.addEventListener('webglcontextrestored', () => document.body.classList.add('ready'));
+    const root = document.getElementById('boot') ?? uiRoot;
     this.resize();
   }
 
@@ -336,7 +344,7 @@ export class Game {
     const profX = sim ? sim.prof.x : Math.sin(t * 0.16) * 1.1 + 1.5;
     const st: ProfState = sim ? sim.prof.state : this.scene === 'exam' ? 'staring' : Math.sin(t * 0.21) > 0.55 ? 'writing' : 'lecturing';
     if (!sim) this.prof.setState(st);
-    this.prof.group.position.set(profX, 0, -5.4);
+    this.prof.group.position.set(profX, 0, -5.4); this.shadows.set(0, profX, 0, -5.4, 0.95, 0.7);
     const watching = st === 'staring' || st === 'turning' || st === 'asking' || st === 'angry';
     this.prof.lookAt(cam.position, watching ? 1 : 0.12);
     this.prof.speak(this.audio.voiceLevel()); this.prof.update(dt, t);

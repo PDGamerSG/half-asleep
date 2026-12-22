@@ -61,9 +61,16 @@ vec3 classroom(vec2 uv){
   vec3 a = texture2D(tClass, uv + o).rgb, b = texture2D(tClass, uv - o).rgb;
   vec3 c = (a + b) * 0.5;
   if (sleep > 0.35) {
-    float r = (sleep - 0.35) * 0.0065;
-    c = c * 0.4 + 0.15 * (texture2D(tClass, uv + vec2(r, r)).rgb + texture2D(tClass, uv + vec2(-r, r)).rgb
-      + texture2D(tClass, uv + vec2(r, -r)).rgb + texture2D(tClass, uv + vec2(-r, -r)).rgb);
+    // Golden-angle disc: reads as defocus, sharper where you are trying to look.
+    vec2 q = uv - 0.5;
+    float R = (sleep - 0.35) * 0.014 * (0.35 + 2.2 * dot(q, q));
+    vec2 asp = vec2(uRes.y / uRes.x, 1.0);
+    vec3 s = vec3(0.0);
+    for (int i = 0; i < 12; i++) {
+      float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 12.0) * R;
+      s += texture2D(tClass, uv + vec2(cos(a), sin(a)) * r * asp).rgb;
+    }
+    c = mix(c, s / 12.0, 0.8);
   }
   return c;
 }
@@ -178,7 +185,7 @@ export class Compositor {
     renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the grade pass encodes
     renderer.autoClear = false;
     this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
-    this.eyes = new EyesPass(4, 4, 4);
+    this.eyes = new EyesPass(4, 4, matchMedia('(pointer: coarse)').matches ? 2 : 4);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.32, 0.7, 0.92);
     this.grade = new ShaderPass(new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: GRADE, depthTest: false, depthWrite: false,
@@ -207,8 +214,8 @@ export class Compositor {
   }
   /** Drop resolution on slow machines, one careful step at a time. */
   private adapt(dt: number) {
-    if (++this.frames < 90 || document.hidden || dt > 0.2) return;
-    this.slow = dt > 1 / 42 ? this.slow + 1 : Math.max(0, this.slow - 2);
+    if (++this.frames < 40 || document.hidden) return;
+    this.slow = dt > 1 / 42 ? this.slow + (dt > 0.08 ? 6 : 1) : Math.max(0, this.slow - 2);
     if (this.slow > 45 && this.scale > 0.5) { this.scale -= 0.15; this.slow = 0; this.frames = 0; this.resize(); }
   }
 }
