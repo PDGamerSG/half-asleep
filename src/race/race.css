@@ -1,0 +1,35 @@
+.ha .race { position: absolute; inset: 0; pointer-events: auto; touch-action: none; user-select: none; }
+.ha .race-place { position: absolute; left: 1.6em; top: 1.1em; display: grid; justify-items: start; }
+.ha .race-place b { font: 400 5em/.95 var(--display); color: var(--red-loud); -webkit-text-stroke: .16em var(--paper); paint-order: stroke fill; }
+.ha .race-place b[data-ok="true"] { color: var(--pen); }
+.ha .race-place small, .ha .race-time { font: 700 1.05em/1.3 var(--hand-font); background: var(--tape); padding: .1em .7em; }
+.ha .race-time { position: absolute; right: 1.6em; top: 1.6em; font-variant-numeric: tabular-nums; }
+.ha .race-bar { position: absolute; left: 50%; top: 1.7em; transform: translateX(-50%); width: min(44vw, 34em); display: flex; align-items: center; gap: .8em; font-weight: 700; }
+.ha .race-bar em { font-style: normal; background: var(--paper); padding: .1em .55em; white-space: nowrap; }
+.ha .race-line { position: relative; flex: 1; height: .5em; background: var(--paper); border: 2px solid var(--ink); }
+.ha .dot { position: absolute; top: 50%; width: 1em; height: 1em; margin: -.5em 0 0 -.5em; border-radius: 50%; border: 2px solid var(--ink); background: #c2392c; }
+.ha .dot.d2 { background: #e0a12e; } .ha .dot.d3 { background: #6a4bd8; }
+.ha .dot.d0 { background: #2f6bff; width: 1.45em; height: 1.45em; margin: -.72em 0 0 -.72em; z-index: 1; }
+.ha .race-count { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font: 400 11em/1 var(--display); color: var(--red-loud); -webkit-text-stroke: .12em var(--paper); paint-order: stroke fill; }
+.ha .race-msg { position: absolute; left: 50%; top: 21%; opacity: 0; font: 400 2.6em/1.1 var(--display); padding: .18em .5em .24em; background: var(--red-loud); color: #fff; white-space: nowrap; }
+.ha .race-msg.good { background: var(--pen); }
+.ha .race-keys { position: absolute; left: 50%; bottom: 1.2em; transform: translateX(-50%); display: flex; gap: 1.1em; align-items: center; background: var(--paper); padding: .55em 1em; font-weight: 700; white-space: nowrap; box-shadow: 0 .3em .8em rgb(10 20 20 / .3); }
+.ha .race-keys kbd { background: var(--paper-2); color: var(--ink); box-shadow: 0 2px 0 #b9ad86; font-size: .95em; margin-right: .35em; }
+@media (max-width: 700px) { .ha .race-bar { top: 6.6em; width: 82vw; } .ha .race-place b { font-size: 3.6em; } .ha .race-count { font-size: 7em; } .ha .race-msg { font-size: 1.7em; top: 27%; } .ha .race-keys { white-space: normal; width: 80vw; justify-content: center; text-align: center; } }
+
+/* The coach: one instruction at a time, impossible to miss. */
+.ha .coach { position: absolute; left: 50%; top: 27%; transform: translateX(-50%) rotate(-1deg); max-width: min(90vw, 30em); text-align: center; font: 400 1.95em/1.15 var(--display); background: var(--paper); color: var(--ink); padding: .5em .9em .55em; box-shadow: 0 .3em 1em rgb(5 15 15 / .45); animation: ha-coach .28s cubic-bezier(.2, .9, .3, 1.2); z-index: 3; }
+.ha .coach kbd { font: 400 1em/1 var(--display); background: var(--pen); color: #fff; padding: .08em .38em .14em; border-radius: .18em; box-shadow: 0 .12em 0 var(--pen-dark); margin: 0 .1em; }
+.ha .coach small { display: block; font: 700 .56em/1.35 var(--hand-font); margin-top: .7em; }
+@keyframes ha-coach { from { opacity: 0; transform: translateX(-50%) rotate(-4deg) scale(.8); } }
+
+.ha .race-end { display: grid; place-items: center; }
+.ha .race-end .sheet { padding: 2.2em 2.4em 2em 4.4em; width: min(92vw, 32em); display: grid; gap: .9em; }
+.ha .race-end h2 { font-size: 2.6em; }
+.ha .race-end .actions { display: flex; flex-wrap: wrap; gap: .8em; margin-top: .4em; }
+
+.ha .choices { display: grid; gap: .6em; width: min(100%, 33em); }
+.ha .choices button { display: flex; align-items: center; gap: .8em; text-align: left; min-height: 2.9em; padding: .5em 1em; border: 0; background: var(--paper); color: var(--ink); font: 700 1.12em/1.25 var(--hand-font); cursor: pointer; box-shadow: 0 .2em 0 #b9ad86; transition: transform .08s, background .12s; }
+.ha .choices button:hover { background: #fff8e0; transform: translateX(.3em); }
+.ha .choices kbd { background: var(--pen); color: #fff; }
+.ha .or { font: 700 1.05em/1.3 var(--hand-font); color: #fff4d8; text-shadow: 0 1px 3px #000a; }

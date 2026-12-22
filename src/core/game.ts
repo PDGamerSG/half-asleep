@@ -6,12 +6,13 @@ import { createProfessor, createStudent } from '../characters';
 import { createClassroom } from '../classroom';
 import { LECTURES, lectureForDay } from '../content/lectures';
 import { createDream, dreamLine } from '../dream';
+import { Race } from '../race';
 import { createUI } from '../ui';
 import { Compositor, type EyeUniforms } from './compositor';
 import { ContactShadows } from './contact';
 import { buildExam, gradeExam, pickEnding } from './exam';
 import { Input } from './input';
-import { loadBest, loadWeek, newWeek, saveBest, saveWeek, type WeekState } from './save';
+import { loadBest, loadRaceBest, loadWeek, newWeek, saveBest, saveRaceBest, saveWeek, type WeekState } from './save';
 import { LectureSim, mulberry, type SimEvent } from './sim';
 
 const damp = (a: number, b: number, rate: number, dt: number) => a + (b - a) * (1 - Math.exp(-rate * dt));
@@ -23,7 +24,7 @@ const ANOMALIES: AnomalyId[] = ['clockBackwards', 'studentsFacingYou', 'fanUpsid
 const FRONT_ANOMALIES: AnomalyId[] = ['boardMirrored', 'sixFingers', 'fanUpsideDown'];
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 
-type Scene = 'title' | 'idle' | 'lecture' | 'exam';
+type Scene = 'title' | 'idle' | 'lecture' | 'exam' | 'race';
 
 export class Game {
   private renderer: THREE.WebGLRenderer;
@@ -43,12 +44,12 @@ export class Game {
   private shake = 0; private pitch = 0; private lookX = 0; private lookY = 0;
   private mateState: 'awake' | 'asleep' | 'saved' | 'ignored' = 'awake';
   private mateNudge = 0;
-  private lecturePromise: ((why: 'bell' | 'busted' | 'quit' | 'retry') => void) | null = null;
+  private lecturePromise: ((why: 'bell' | 'busted' | 'quit') => void) | null = null;
   /** 0..1 dread zoom: when he calls on you, the room narrows to him. */
   private focus = 0; private focusOn = false;
   /** Playtest bot only: sim steps per frame. */
   speed = 1;
-  private hitStop = 0; private muffle = 0; private saidNeck = false; private saidDoor = false; private fakes = 0;
+  private hitStop = 0; private muffle = 0; private saidNeck = false; private fakes = 0;
   private lies: string[] = [];
   private charm = 0;
   private ray = new THREE.Raycaster();
@@ -56,12 +57,15 @@ export class Game {
   private tmp = new THREE.Vector3();
   private mateBox = new THREE.Box3();
   private dreamTalk = 0;
+  readonly race: Race;
+  private races = 0; private passUsed = false; private lessons = new Set<string>(); private live = 0; private lessonTurn = 0;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     this.comp = new Compositor(this.renderer);
     this.ui = createUI(uiRoot); this.audio = createAudio(); this.ai = createAI(); this.eyes = createEyeTracker();
     this.input = new Input(canvas);
+    this.race = new Race(uiRoot, this.audio);
     this.classroom = createClassroom(this.renderer);
     this.dream = createDream(this.renderer);
     this.prof = createProfessor();
@@ -94,7 +98,7 @@ export class Game {
 
   async run() {
     this.dream.enter('physics', 0.2, 3);
-    await Promise.race([Promise.all([this.classroom.ready, this.dream.ready, this.prof.ready, this.mate.ready, ...this.students.map((s) => s.ready)]), new Promise((r) => setTimeout(r, 15000))]);
+    await Promise.race([Promise.all([this.classroom.ready, this.dream.ready, this.prof.ready, this.mate.ready, this.race.ready, ...this.students.map((s) => s.ready)]), new Promise((r) => setTimeout(r, 15000))]);
     this.warm();
     this.last = performance.now();
     this.renderer.setAnimationLoop((t) => this.frame(t));
@@ -103,16 +107,17 @@ export class Game {
     for (;;) {
       this.setTitle();
       const save = loadWeek();
-      const pick = await this.ui.title({ hasSave: !!save, saveDay: save?.day ?? null, best: loadBest() });
+      const pick = await this.ui.title({ hasSave: !!save, saveDay: save?.day ?? null, best: loadBest(), raceBest: loadRaceBest()?.toFixed(1) ?? null });
       this.audio.unlock();
       if (pick === 'daily') await this.daily();
+      else if (pick === 'race') await this.derby();
       else await this.week(pick === 'continue' && save ? save : newWeek());
     }
   }
 
   /** Compile every shader before the first frame so nothing hitches mid-lecture. */
   private warm() {
-    this.renderer.compile(this.classroom.scene, this.camera); this.renderer.compile(this.dream.scene, this.dream.camera);
+    this.renderer.compile(this.classroom.scene, this.camera); this.renderer.compile(this.dream.scene, this.dream.camera); this.renderer.compile(this.race.scene, this.race.camera);
   }
 
   private setTitle() {
@@ -179,6 +184,67 @@ export class Game {
     if (r) { this.scene = 'idle'; await this.ui.report(r.report, false); }
   }
 
+  /* ---------- race ---------- */
+  private async runRace(seed: number, hard: number) {
+    this.ui.showHud(false); this.scene = 'race'; this.e.flash = 1; this.audio.setDrowsy(0); this.audio.stopVoice();
+    const going = this.race.start(seed, hard);
+    setTimeout(() => { if (this.race.running) this.audio.say('race', '', 2); }, 5200);
+    const r = await going, best = r.won && r.time < (loadRaceBest() ?? Infinity);
+    if (best) saveRaceBest(r.time);
+    return { ...r, best };
+  }
+  private async derby() {
+    for (let n = 0; ; n++) {
+      const r = await this.runRace(Date.now() % 100000, Math.min(2, n * 0.5));
+      this.audio.say(r.won ? 'racewin' : 'racelose', '', 4);
+      if (await this.ui.raceEnd({ ...r, kicked: false }) === 'on') return;
+    }
+  }
+  /** Out of the room. Two late students get back in, and the lecture goes on without you until then. */
+  private async washroom(kicked: boolean) {
+    const sim = this.sim; if (!sim) return;
+    this.frozen = true; this.focusOn = true; this.races++; this.passUsed = true; this.ui.coach(null);
+    this.audio.stopVoice(); this.audio.say(kicked ? 'wash' : 'pass', kicked ? 'Get out. Wash your face.' : 'Fine. Go.', 4);
+    this.ui.toast(kicked ? 'GET OUT. Wash your face. First two back get in.' : 'Two minutes. First two back get in.', kicked ? 'bad' : 'info');
+    await new Promise((r) => setTimeout(r, 3000));
+    if (this.sim !== sim) return;
+    let r = await this.runRace(sim.cfg.seed + this.races * 31, (sim.cfg.day - 1) * 0.5);
+    this.focusOn = false; this.focus = 0;
+    while (!r.won) {
+      this.scene = 'idle'; this.audio.say('racelose', 'The door is closed.', 4);
+      if (await this.ui.raceEnd({ ...r, kicked: true }) === 'on') { this.scene = 'lecture'; this.lecturePromise?.('busted'); return; }
+      r = await this.runRace(sim.cfg.seed + ++this.races * 31, (sim.cfg.day - 1) * 0.5);
+    }
+    this.scene = 'lecture'; this.e.flash = 1; this.input.clear(); sim.rejoin(); this.prof.setState('lecturing'); this.setAnomaly(null);
+    this.audio.ambience('classroom', this.lecture.id); this.audio.play('doorOpen'); this.audio.say('racewin', 'You are back.', 5.6);
+    this.ui.showHud(true); this.ui.toast(`Back in class, ${r.place === 1 ? 'first' : 'second'}. Your face is wet and you are awake.`, 'good');
+    setTimeout(() => { if (this.sim === sim) this.frozen = false; }, 900);
+  }
+
+  /** The first lesson, one thing at a time. The lecture waits until your hands understand. */
+  private async teach(sim: LectureSim) {
+    const until = async (ok: () => boolean, holdFor: number, max = 15000) => {
+      let held = 0, waited = 0;
+      while (held < holdFor && waited < max && this.sim === sim) { await new Promise((r) => setTimeout(r, 50)); if (this.frozen) continue; waited += 50 * this.speed; held = ok() ? held + 50 * this.speed : 0; }
+    };
+    sim.hold = true; sim.lid.L = sim.lid.R = 0.3;
+    const l = () => sim.lid.L > 0.6, r = () => sim.lid.R > 0.6, both = this.webcamOn ? 'Open both eyes.' : TOUCH ? 'Hold both eye buttons.' : 'Hold [Q] and [P] together.';
+    this.audio.say('coach', 'Hold your eyes open. Yes. With your hands.', 3.4);
+    this.ui.coach(both, 'They are your eyelids. This is your life now.'); await until(() => l() && r(), 700);
+    this.audio.play('correct', 0.7);
+    this.ui.coach(this.webcamOn ? 'Now close one eye.' : TOUCH ? 'Let go of one.' : 'Now let go of one key.', 'That half of you starts dreaming. The other half stays in class.'); await until(() => l() !== r(), 1300);
+    this.audio.play('correct', 0.7);
+    this.ui.coach('One open eye is enough today.', 'Swap eyes before your finger cramps. A resting eye makes you less sleepy.'); await until(() => l() || r(), 3200);
+    if (this.sim !== sim) return;
+    this.ui.coach(null); sim.hold = false;
+  }
+  private lesson(id: string, text: string, small: string, ms = 4200) {
+    if (this.lessons.has(id) || this.lecture.day > 3) return;
+    if (this.sim?.mode !== 'class' && id !== 'dream') return;
+    this.lessons.add(id); this.ui.coach(text, small);
+    const turn = ++this.lessonTurn; setTimeout(() => { if (this.lessonTurn === turn) this.ui.coach(null); }, ms);
+  }
+
   /* ---------- lecture ---------- */
   private async playLecture(lec: Lecture, night: NightResult, seed: number, mateHelps: boolean): Promise<{ report: DayReport } | null> {
     this.lecture = lec; this.scene = 'idle'; this.dreamSeed = seed;
@@ -196,12 +262,11 @@ export class Game {
     this.audio.say(lec.day % 2 ? 'start1' : 'start2', '', 3);
     this.ui.showHud(true);
     if (this.ui.settings.webcam) void this.webcam(true);
-    this.saidNeck = lec.day !== 1 || this.webcamOn;
-    if (lec.day === 1) this.ui.toast('Hold Q and P. Those are your eyelids.', 'info');
-    const why = await new Promise<'bell' | 'busted' | 'quit' | 'retry'>((res) => { this.lecturePromise = res; });
-    this.lecturePromise = null; this.focusOn = false; this.ui.showHud(false); this.audio.stopVoice(); this.setAnomaly(null); this.audio.setDrowsy(0);
+    this.saidNeck = lec.day < 3 || this.webcamOn; this.races = 0; this.passUsed = false; this.lessons.clear();
+    if (lec.day === 1) void this.teach(sim);
+    const why = await new Promise<'bell' | 'busted' | 'quit'>((res) => { this.lecturePromise = res; });
+    this.lecturePromise = null; this.focusOn = false; this.ui.showHud(false); this.audio.stopVoice(); this.setAnomaly(null); this.audio.setDrowsy(0); this.ui.coach(null);
     if (why === 'quit') { this.sim = null; return null; }
-    if (why === 'retry') { this.sim = null; return this.playLecture(lec, night, seed, mateHelps); }
     const heard = lec.facts.map((f) => sim.notes.find((n) => n.factId === f.id) ?? { factId: f.id, text: f.note, heard: 0, done: true });
     const report: DayReport = {
       day: lec.day, dayName: lec.dayName, lectureTitle: lec.title, survived: why === 'bell',
@@ -219,7 +284,7 @@ export class Game {
       case 'fact': a.say(ev.fact.id, ev.fact.line, ev.fact.dur); this.classroom.writeBoard(this.lecture.title.split(':')[1]?.trim() ?? '', sim.notes.slice(-3).map((n) => n.text)); break;
       case 'factDone': if (sim.factIndex === 2 && this.mateState === 'awake' && this.lecture.twist !== 'frontBench') { this.mateState = 'asleep'; ui.toast('Your benchmate is gone. ' + (TOUCH ? 'Tap' : 'Click') + ' to elbow them awake.', 'info'); a.play('snore', 0.5); } break;
       case 'question': void this.question(ev.fact, ev.heard); break;
-      case 'prof': this.prof.setState(ev.state); if (ev.state === 'turning') a.play('suspicion', 0.6); if (ev.state === 'writing') a.play('chalk', 0.5); break;
+      case 'prof': this.prof.setState(ev.state); if (ev.state === 'turning') { a.play('suspicion', 0.6); this.lesson('look', 'He is turning round. Eye open!', this.lecture.day === 1 ? 'Any eye. Just look alive.' : 'He only sees the eye on his side of the room.', 3200); } if (ev.state === 'writing') { a.play('chalk', 0.5); if (this.lessons.has('look')) this.lesson('rest', 'He is facing the board. Rest an eye.', 'This is how you survive a lecture.', 3400); } break;
       case 'cramp': a.play('cramp'); break;
       case 'headBang': a.play('headBang'); this.shake = 1; this.hitStop = 0.12; this.muffle = 0.3; ui.toast('Forehead, meet desk.', 'bad'); break;
       case 'microsleep': ui.toast('Your body has made a decision.', 'bad'); break;
@@ -227,8 +292,8 @@ export class Game {
         a.play('slap', ev.ghost ? 0.35 : 1); this.shake = Math.max(this.shake, 0.7); this.e.flash = ev.ghost ? 0.15 : 0.55; if (!ev.ghost) { this.hitStop = 0.09; this.muffle = 0.25; }
         if (ev.ghost) ui.toast('Your hand goes straight through your face.', 'info'); else if (ev.seen) ui.toast('He saw that.', 'bad');
         break;
-      case 'asleep': a.setDrowsy(1); a.ambience('dream', this.lecture.id); a.play('snore', 0.35); this.dreamTalk = 5; this.input.clear(); if (!this.saidDoor) { this.saidDoor = true; ui.toast('You fell asleep. Walk to the light. Find the door.', 'info'); } break;
-      case 'blindSide': ui.toast(ev.needs === 'BOTH' ? 'He is right in front of you. Both eyes open.' : `He can only see your ${ev.needs} eye. Open that one.`, 'bad'); break;
+      case 'asleep': a.setDrowsy(1); a.ambience('dream', this.lecture.id); a.play('snore', 0.35); this.dreamTalk = 5; this.input.clear(); ui.coach(null); this.lesson('dream', 'You fell asleep.', TOUCH ? 'Steer with the eye buttons. Catch 3 lost notes to unlock the door.' : 'Steer with the arrow keys or the mouse. Catch 3 lost notes to unlock the door.', 4500); break;
+      case 'blindSide': ui.toast(ev.needs === 'ANY' ? 'He is looking at you. Open an eye.' : ev.needs === 'BOTH' ? 'He is right in front of you. Both eyes open.' : `He can only see your ${ev.needs} eye. Open that one.`, 'bad'); break;
       case 'realWake':
         a.setDrowsy(0); a.ambience('classroom', this.lecture.id); a.play(ev.how === 'elbow' ? 'elbow' : 'realWake'); a.play('gasp', 0.8);
         this.e.flash = 1; this.shake = 0.6; this.setAnomaly(null); this.mateNudge = ev.how === 'elbow' ? 1.6 : 0;
@@ -241,18 +306,9 @@ export class Game {
         if (this.fakes++ < 2) ui.toast('Your eyes stay open by themselves. Suspicious. ' + (TOUCH ? 'Tap' : 'Click') + ' what is wrong here.', 'info');
         this.dream.enter(this.lecture.id, clamp01(0.3 + sim.dreams * 0.2), ++this.dreamSeed); break;
       case 'sinkBack': a.setDrowsy(1); a.ambience('dream', this.lecture.id); this.setAnomaly(null); ui.toast('You never woke up.', 'bad'); break;
-      case 'busted': this.frozen = true; this.focusOn = true; a.stopVoice(); a.say('out', 'Get out.', 1.5); a.play('caught'); this.prof.setState('angry'); ui.toast(`GET OUT. ${TOUCH ? 'Tap' : 'Space'}: pretend that never happened.`, 'bad'); this.offerRetry(); break;
+      case 'busted': this.frozen = true; this.focusOn = true; a.play('caught'); this.prof.setState('angry'); void this.washroom(true); break;
       case 'bell': this.frozen = true; a.play('bell'); ui.toast('The bell. You lived.', 'good'); setTimeout(() => this.lecturePromise?.('bell'), 1700); break;
     }
-  }
-
-  /** Failure should cost a second, not a menu. */
-  private offerRetry() {
-    const done = (why: 'retry' | 'busted') => { removeEventListener('keydown', key); removeEventListener('pointerdown', tap); clearTimeout(timer); this.lecturePromise?.(why); };
-    const key = (e: KeyboardEvent) => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); done('retry'); } };
-    const tap = (e: PointerEvent) => { if (e.pointerType === 'touch') done('retry'); };
-    const timer = setTimeout(() => done('busted'), 4200);
-    setTimeout(() => { addEventListener('keydown', key); addEventListener('pointerdown', tap); }, 350);
   }
 
   private async question(fact: Lecture['facts'][number], heard: number) {
@@ -267,8 +323,9 @@ export class Game {
     // A night of reels makes you strangely convincing.
     if (j.verdict === 'caught' && j.score > 0.2 && answer.trim().length > 12 && this.charm >= 2) j = { ...j, verdict: 'bluff' };
     if (j.verdict === 'bluff' || j.verdict === 'caught') { if (answer.trim()) this.lies.push(`${fact.question} "${answer.trim().slice(0, 90)}"`); if (this.lies.length > 6) this.lies.shift(); }
-    if (j.verdict === 'caught') { this.prof.setState('angry'); this.audio.say('caught', 'Were you sleeping in my class?', 2.4); this.audio.play('laugh', 0.5); }
-    else { this.audio.play('correct'); this.audio.say('good', 'Hm. Acceptable.', 1.6); }
+    if (j.verdict === 'caught') { this.prof.setState('angry'); this.audio.play('laugh', 0.5); } else this.audio.play('correct');
+    if (j.voice) this.audio.say(`live${++this.live}`, j.reply, 0, j.voice);
+    else if (j.verdict === 'caught') this.audio.say('caught', 'Were you sleeping in my class?', 2.5); else this.audio.say('good', 'Hm. Acceptable.', 1.6);
     await this.ui.verdict(j); this.focusOn = false; this.ui.showHud(true);
     if (this.sim !== sim) return;
     this.input.clear(); this.frozen = false; sim.applyJudgement(j); this.prof.setState(sim.prof.state);
@@ -311,13 +368,17 @@ export class Game {
     const sim = this.sim, e = this.e;
     this.hitStop = Math.max(0, this.hitStop - real); this.muffle = Math.max(0, this.muffle - real);
     for (let n = this.speed; n > 0 && sim && this.scene === 'lecture' && !this.frozen && this.hitStop <= 0; n--) {
-      if (!this.saidNeck && sim.t > 12 && sim.mode === 'class') { this.saidNeck = true; this.ui.toast('Your head is heavy. Tap W or O to hold it up.', 'info'); }
+      if (!this.saidNeck && sim.t > 1 && sim.mode === 'class') { this.saidNeck = true; this.lesson('neck', TOUCH ? 'Your head is heavy. Balance it.' : 'Your head is heavy. Tap [W] and [O].', 'W tips it left, O tips it right. Keep it off the desk.'); }
       const eyes = this.webcamOn ? this.eyes.read() : null;
       sim.step(dt, this.input.sim(sim.mode === 'dream' ? null : eyes));
       for (const ev of sim.drain()) this.onEvent(ev);
+      if (sim.sleep > 0.7 && sim.mode === 'class' && !sim.hold) this.lesson('slap', TOUCH ? 'Too sleepy. Slap yourself.' : 'Too sleepy. [Space] slaps you.', 'Everyone hears it. Do it when he is not looking.', 3800);
+      if (this.input.takePass() && sim.mode === 'class' && !sim.hold && !this.passUsed && !this.frozen) void this.washroom(false);
       this.clicks(sim);
     }
-    this.updateEyes(dt); this.updateWorld(dt); this.updateHud();
+    this.updateEyes(dt);
+    if (this.scene === 'race') { this.race.update(dt, this.time); e.lidL = e.lidR = 1; e.dreamL = e.dreamR = 0; e.sleep = 0; e.danger = 0; this.comp.render({ scene: this.race.scene, camera: this.race.camera }, this.dream, e, real); return; }
+    this.updateWorld(dt); this.updateHud();
     this.comp.render({ scene: this.classroom.scene, camera: this.camera }, this.dream, e, real);
   }
 
@@ -396,6 +457,7 @@ export class Game {
       const walking = sim?.mode === 'dream' && !this.frozen;
       this.dream.update(dt, t, walking ? this.input.dream(dt) : null);
       if (walking && sim) {
+        if (this.dream.takePage()) { this.ui.coach(null); const n = sim.recover(); this.audio.play('correct'); this.audio.play('pageTurn'); this.ui.toast(n ? `Note recovered: ${n.text}` : 'A page of your notes. Mostly drawings.', 'good'); }
         if (this.dream.reachedDoor()) { this.audio.play('doorOpen'); sim.throughDoor(); for (const ev of sim.drain()) this.onEvent(ev); }
         this.dreamTalk -= dt;
         if (this.dreamTalk < 0) { this.dreamTalk = 7; this.ui.toast(`"${dreamLine(this.lecture.id, Math.floor(t))}"`, 'info'); }
@@ -410,9 +472,9 @@ export class Game {
     h.lidL = s.lid.L; h.lidR = s.lid.R; h.strainL = s.strain.L; h.strainR = s.strain.R; h.crampL = s.cramp.L > 0; h.crampR = s.cramp.R > 0;
     h.neck = s.neck; h.sleepiness = s.sleep; h.suspicion = s.suspicion; h.slapReady = s.slapReady; h.timeLeft = s.timeLeft; h.progress = s.progress;
     h.profState = s.prof.state; h.caption = this.ui.settings.captions ? s.fact?.line ?? '' : ''; h.heardNow = s.heardNow; h.notes = s.notes; h.mode = s.mode;
-    h.dreamDepth = s.dreamDepth; h.doorBearing = this.dream.doorBearing(); h.doorDistance = this.dream.doorDistance(); h.day = this.lecture.day;
+    h.dreamDepth = s.dreamDepth; h.doorBearing = this.dream.doorBearing(); h.doorDistance = this.dream.doorDistance(); h.pagesLeft = this.dream.needs(); h.day = this.lecture.day;
     const first = this.lecture.day === 1;
-    h.reveal.neck = !first || s.t > 11.5; h.reveal.slap ||= !first || s.sleep > 0.62 || s.t > 24; h.reveal.notes = !first || s.factIndex > 0 || s.t > 6;
+    h.reveal.neck = this.lecture.day >= 3; h.reveal.slap ||= !first || s.sleep > 0.7 || s.t > 22; h.reveal.notes = !s.hold; h.pass = !this.passUsed && !s.hold && (!first || s.t > 14);
     h.profX = s.prof.x; this.ui.hud(h);
   }
 

@@ -8,7 +8,7 @@ const right = { 'feather': 'both land at the same time', 'default': 'I do not kn
 const scenarios = {
   week: { opts: { answers: right }, speed: 8 },
   offline: { opts: { skipToExam: true }, speed: 8, block: /huggingface|api\/professor|mediapipe|googleapis/ },
-  asleep: { opts: { skill: 0, nights: ['Reels', 'Reels', 'Reels', 'Reels'] }, speed: 8 },
+  asleep: { opts: { skill: 0, nights: ['Reels', 'Reels', 'Reels', 'Reels'] }, speed: 14 },
   rested: { opts: { nights: ['Sleep', 'Sleep', 'Sleep', 'Sleep'], answers: right }, speed: 8 },
   phone: { opts: { skipToExam: true }, speed: 8, device: devices['iPhone 14'] },
 };

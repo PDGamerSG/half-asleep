@@ -5,18 +5,18 @@ import type { Day, Fact, Judgement, Lecture, NightResult, NoteEntry, ProfState }
  * Every number that makes the game feel like fighting your own face lives in TUNING.
  */
 export const TUNING = {
-  startSleep: [0.72, 0.58, 0.42, 0.24, 0.02], // by blocks slept (0..4)
-  riseBase: 0.016, risePerDay: 0.0022, warmFan: 1.35, projector: 1.3,
-  oneEyeRest: 0.007, dreamRest: 0.05, dreamDepthRest: 0.04,
-  lidUp: 6.5, lidFallMin: 0.35, lidFallMax: 1.7,
-  holdRested: 7, holdTired: 2.5, strainRecover: 0.55, crampTime: 1.5,
-  neckInstability: 1.1, neckSleep: 2.0, neckPush: 4.6, neckDamp: 2.1,
+  startSleep: [0.64, 0.5, 0.36, 0.2, 0.02], // by blocks slept (0..4)
+  riseBase: 0.012, risePerDay: 0.0025, warmFan: 1.35, projector: 1.3,
+  oneEyeRest: 0.03, restFloor: 0.34, dreamRest: 0.05, dreamDepthRest: 0.04,
+  lidUp: 6.5, lidFallMin: 0.35, lidFallMax: 1.25,
+  holdRested: 10, holdTired: 5.5, holdByDay: [1, 0.86, 0.78, 0.7], strainRecover: 0.8, crampTime: 1.1,
+  neckFrom: 3, neckInstability: 0.9, neckSleep: 1.3, neckPush: 4.6, neckDamp: 2.1,
   bangSuspicion: 0.13, bangWake: 0.14,
   slapWake: 0.16, slapFade: 0.72, slapCooldown: 8, slapSeen: 0.1, slapHeard: 0.02,
   suspicionSeen: 0.15, suspicionAsleep: 0.17, suspicionDecay: 0.014,
-  fallAsleepAfter: 1.3, fakeWakeLimit: 17,
-  sleepGrace: 8, neckGrace: 12,
-  firstFact: 3.2, factGap: 1.1,
+  fallAsleepAfter: 1.6, fakeWakeLimit: 17,
+  sleepGrace: 6,
+  firstFact: 2.4, factGap: 1.1,
 } as const;
 
 export interface SimInput {
@@ -40,7 +40,7 @@ export type SimEvent =
   | { type: 'fakeWake' }
   | { type: 'sinkBack' }
   | { type: 'busted' }
-  | { type: 'blindSide'; needs: 'LEFT' | 'RIGHT' | 'BOTH' }
+  | { type: 'blindSide'; needs: 'LEFT' | 'RIGHT' | 'BOTH' | 'ANY' }
   | { type: 'bell' };
 
 export interface SimConfig {
@@ -83,6 +83,8 @@ export class LectureSim {
   factIndex = -1; factT = 0;
   heardNow = 1;
   over: null | 'bell' | 'busted' = null;
+  /** The lecture waits: only the eyelids run. Used while the first lesson is taught. */
+  hold = false;
   mateUsed = false;
   bluffs = 0;
   readonly duration: number;
@@ -110,8 +112,8 @@ export class LectureSim {
     const f = cfg.lecture.facts;
     this.duration = TUNING.firstFact + f.reduce((s, x) => s + x.dur + TUNING.factGap, 0) + 1.2;
     this.prof.timer = cfg.tutorial ? 9 : 5;
-    // The right hand starts tired, so holding both keys still shows the split screen within seconds.
-    if (cfg.tutorial) this.strain.R = 0.5;
+    // One hand starts a little tired, so holding both keys closes one eye first, never both.
+    if (cfg.tutorial) this.strain.R = 0.2;
   }
 
   get fact(): Fact | null { return this.inFact ? this.cfg.lecture.facts[this.factIndex] : null; }
@@ -124,6 +126,7 @@ export class LectureSim {
   get looksAwake() {
     if (this.mode !== 'class') return false;
     const l = this.lid.L > 0.35, r = this.lid.R > 0.35;
+    if (this.cfg.day === 1) return l || r; // Monday is kind
     const eyes = this.prof.x < -0.6 ? l : this.prof.x > 0.6 ? r : l && r;
     return eyes && Math.abs(this.neck) < 0.72;
   }
@@ -132,6 +135,7 @@ export class LectureSim {
 
   step(dt: number, input: SimInput) {
     if (this.over) return;
+    if (this.hold) { this.stepLids(dt, input); return; }
     this.t += dt;
     this.slapCool = Math.max(0, this.slapCool - dt);
     this.stepLecture(dt);
@@ -156,6 +160,19 @@ export class LectureSim {
       this.mode = 'fakeWake'; this.fakeT = 0; this.openEyes();
       this.events.push({ type: 'fakeWake' });
     } else this.wake('door');
+  }
+  /** Back from the washroom with a wet face. The lecture goes on from where you left it. */
+  rejoin() {
+    this.over = null; this.mode = 'class'; this.openEyes();
+    this.suspicion = 0.1; this.sleep = Math.min(this.sleep, 0.42); this.slapCool = 0;
+    this.prof.state = 'lecturing'; this.prof.timer = 4; this.events = [];
+  }
+  /** A page caught in the dream repairs the worst note you have. */
+  recover(): NoteEntry | null {
+    this.sleep = clamp(this.sleep - 0.05, 0.08);
+    const n = this.notes.filter((x) => x.done && x.heard < 0.85).sort((a, b) => a.heard - b.heard)[0];
+    if (n) n.heard = 0.95;
+    return n ?? null;
   }
   spotAnomaly() { if (this.mode === 'fakeWake') this.wake('anomaly'); }
 
@@ -189,7 +206,7 @@ export class LectureSim {
   }
 
   private stepLids(dt: number, input: SimInput) {
-    const hold = lerp(TUNING.holdRested, TUNING.holdTired, smooth(0.1, 0.95, this.sleep));
+    const hold = lerp(TUNING.holdRested, TUNING.holdTired, smooth(0.1, 0.95, this.sleep)) * (TUNING.holdByDay[this.cfg.day - 1] ?? 0.7);
     const fall = lerp(TUNING.lidFallMin, TUNING.lidFallMax, this.sleep);
     const rest = 1 - smooth(0.06, 0.3, this.sleep); // rested eyelids stay up by themselves
     // In a fake wake-up your eyes stay open on their own. That is the first clue.
@@ -227,7 +244,7 @@ export class LectureSim {
       this.neck = clamp(this.neck, -0.95, 0.95);
       return;
     }
-    if (this.cfg.tutorial && this.t < TUNING.neckGrace) return;
+    if (this.cfg.day < TUNING.neckFrom) return;
     const s = this.sleep;
     this.wander += ((this.rng() * 2 - 1) * 2.4 - this.wander) * Math.min(1, dt * 1.6);
     let acc = this.neck * (TUNING.neckInstability + TUNING.neckSleep * s) + this.wander * (0.1 + 0.8 * s);
@@ -250,7 +267,7 @@ export class LectureSim {
   private stepAwake(dt: number) {
     if (this.sleep >= 1 && !this.blackout) { this.blackout = true; this.events.push({ type: 'microsleep' }); }
     const closed = (this.lid.L < 0.12 ? 1 : 0) + (this.lid.R < 0.12 ? 1 : 0);
-    this.sleep = clamp(this.sleep + this.riseRate * dt - (closed === 1 ? TUNING.oneEyeRest * dt : 0));
+    this.sleep = clamp(this.sleep + this.riseRate * dt - (closed === 1 && this.sleep > TUNING.restFloor + 0.3 * this.t / this.duration ? TUNING.oneEyeRest * dt : 0));
     this.closedFor = closed === 2 && !(this.cfg.tutorial && this.t < TUNING.sleepGrace) ? this.closedFor + dt : 0;
     if (this.closedFor > TUNING.fallAsleepAfter) {
       this.mode = 'dream'; this.dreams++; this.closedFor = 0;
@@ -282,7 +299,7 @@ export class LectureSim {
         this.suspicion += TUNING.suspicionSeen * (1 + 0.1 * (this.cfg.day - 1)) * dt;
         if (this.hints < 2 && this.t > this.hintCool && Math.abs(this.neck) < 0.72) {
           this.hints++; this.hintCool = this.t + 9;
-          this.events.push({ type: 'blindSide', needs: this.prof.x < -0.6 ? 'LEFT' : this.prof.x > 0.6 ? 'RIGHT' : 'BOTH' });
+          this.events.push({ type: 'blindSide', needs: this.cfg.day === 1 ? 'ANY' : this.prof.x < -0.6 ? 'LEFT' : this.prof.x > 0.6 ? 'RIGHT' : 'BOTH' });
         }
       }
       else this.suspicion -= 0.03 * dt;

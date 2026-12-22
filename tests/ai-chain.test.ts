@@ -94,7 +94,7 @@ describe('similarity', () => {
     const s = createSimilarity(facts, embed);
     expect(await s.similarity(fact('bio1'), 'Adenosine')).toMatchObject({ answer: 1, distractor: 0 });
     const calls = embed.mock.calls.length;
-    expect(await s.similarity(fact('bio1'), 'A neutron star')).toMatchObject({ answer: 0, distractor: 1 });
+    expect(await s.similarity(fact('bio1'), 'Jupiter')).toMatchObject({ answer: 0, distractor: 1 });
     expect(embed.mock.calls.length).toBe(calls + 1);
   });
 });

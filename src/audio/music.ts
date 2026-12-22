@@ -1,7 +1,7 @@
 import type { LectureId } from '../contracts';
 import { hz, impulse, noise, noiseBuffer, seeded, throat, tone, type Rng } from './synth';
 
-export type BedId = 'title' | 'classroom' | 'night' | 'exam' | `dream-${LectureId}`;
+export type BedId = 'title' | 'race' | 'classroom' | 'night' | 'exam' | `dream-${LectureId}`;
 type Ctx = BaseAudioContext;
 
 interface Bed {
@@ -247,6 +247,28 @@ const exam: Bed = {
   },
 };
 
+const RB = 60 / 156;
+/** The title tune, late for class: chair wheels, a tumbling drum, and brass that cannot keep up. */
+const race: Bed = {
+  length: 32 * RB, tail: 1.5, level: -20,
+  build(k) {
+    const { c } = k, at = (b: number) => b * RB, warm = lowpass(c, k.hits, 4200), low = lowpass(c, k.hits, 900);
+    bedNoise(k, 'brown', 'bandpass', 190, 0.8, 0.12, 16, 0.4);
+    const roots = [41, 41, 38, 38, 43, 43, 36, 40];
+    roots.forEach((m, bar) => {
+      const b = bar * 4;
+      for (let i = 0; i < 8; i++) tone(c, low, at(b + i / 2), 0.16, { wave: 'triangle', f: hz(m + (i % 2 ? 12 : 0) + (i === 7 ? -2 : 0)), peak: i % 2 ? 0.16 : 0.3, attack: 0.004, hold: 0.05 });
+      for (const i of [0, 1.5, 2, 3.5]) tone(c, k.hits, at(b + i), 0.2, { f: 120, f1: 46, glide: 0.09, peak: 0.42, attack: 0.002 });
+      for (const i of [1, 3]) noise(c, k.hits, at(b + i), 0.12, { type: 'bandpass', f: 1900, q: 0.8, peak: 0.3, attack: 0.001 }, i * 0.4);
+      for (let i = 0; i < 8; i++) noise(c, k.hits, at(b + i / 2), 0.035, { type: 'highpass', f: 7600, peak: i % 2 ? 0.1 : 0.05, attack: 0.001 }, i * 0.2);
+      for (const i of [0.5, 1.5, 2.5, 3.5]) [12, 16, 19].forEach((n) => rhodes(k, warm, at(b + i), m + 12 + n - (m === 38 || m === 43 || m === 40 ? (n === 16 ? 1 : 0) : 0), 0.12, 0.05));
+    });
+    const tune: [number, number, number][] = [[0, 72, 1], [1, 69, .5], [1.5, 72, .5], [2, 77, 1.5], [3.5, 76, .5], [4, 74, .5], [4.5, 76, .5], [5, 77, .5], [5.5, 81, 1.5], [8, 74, 1], [9, 70, .5], [9.5, 74, .5], [10, 77, 1.5], [11.5, 74, .5], [12, 69, .5], [12.5, 72, .5], [13, 74, .5], [13.5, 77, 2],
+      [16, 79, 1], [17, 74, .5], [17.5, 79, .5], [18, 82, 1.5], [19.5, 81, .5], [20, 79, .5], [20.5, 77, .5], [21, 74, .5], [21.5, 70, 1.5], [24, 72, .5], [24.5, 76, .5], [25, 79, .5], [25.5, 84, 1.5], [28, 80, .5], [28.5, 83, .5], [29, 86, .5], [29.5, 88, 2]];
+    for (const [b, m, len] of tune) { rhodes(k, warm, at(b), m, len * RB, 0.24); musicBox(k, k.wet, at(b), m + 12, 0.05); }
+  },
+};
+
 const physics: Bed = { // Lydian, weightless: every pluck falls upward.
   length: 32, tail: 5, level: -23,
   build(k) {
@@ -328,7 +350,7 @@ const astronomy: Bed = { // Glass harmonica in suspended fifths, and very far ap
 };
 
 export const BEDS: Record<BedId, Bed> = {
-  title, classroom, night, exam,
+  title, classroom, night, exam, race,
   'dream-physics': physics, 'dream-history': history, 'dream-biology': biology, 'dream-astronomy': astronomy,
 };
 

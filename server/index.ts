@@ -19,7 +19,7 @@ async function api(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const origin = req.headers.origin;
   if (friendly(origin)) { res.setHeader('access-control-allow-origin', origin); res.setHeader('vary', 'origin'); }
   if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' }).end(); return; }
-  if (req.method === 'GET') out = GET();
+  if (req.method === 'GET') out = await GET(new Request(new URL(req.url ?? '/', 'http://localhost')));
   else if (req.method === 'POST') {
     const parts: Buffer[] = [];
     let size = 0;
@@ -38,7 +38,7 @@ async function api(req: IncomingMessage, res: ServerResponse): Promise<void> {
     headers.set('x-forwarded-for', String(ip || req.socket.remoteAddress || 'unknown'));
     out = await POST(new Request('http://localhost/api/professor', { method: 'POST', headers, body: Buffer.concat(parts) }));
   } else { res.writeHead(405, { allow: 'GET, POST' }).end(); return; }
-  res.writeHead(out.status, Object.fromEntries(out.headers)).end(await out.text());
+  res.writeHead(out.status, Object.fromEntries(out.headers)).end(Buffer.from(await out.arrayBuffer()));
 }
 
 function file(req: IncomingMessage, res: ServerResponse, path: string): void {

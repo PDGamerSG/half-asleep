@@ -17,9 +17,9 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe('GET', () => {
   it('says only whether a model exists', async () => {
-    expect(await GET().json()).toEqual({ llm: true });
+    expect(await (await GET()).json()).toEqual({ llm: true });
     vi.stubEnv('GEMINI_API_KEY', '');
-    expect(await GET().json()).toEqual({ llm: false });
+    expect(await (await GET()).json()).toEqual({ llm: false });
   });
 });
 
@@ -31,6 +31,18 @@ describe('POST', () => {
     expect(r.status).toBe(200);
     expect(JSON.parse(text)).toEqual(verdict);
     expect(text + String(f.mock.calls[0]![0])).not.toContain('gem-secret');
+  });
+  it('speaks its own reply, once, without leaking the key', async () => {
+    vi.stubEnv('SARVAM_API_KEY', 'sar-secret');
+    const f = vi.fn(async (u: unknown, _i?: RequestInit) => (String(u).includes('sarvam') ? new Response(JSON.stringify({ audios: [btoa('mp3!')] })) : gem(verdict)));
+    vi.stubGlobal('fetch', f);
+    const text = await (await POST(req(good))).text(), { voice } = JSON.parse(text) as { voice: string };
+    expect(text).not.toContain('sar-secret');
+    const audio = await GET(new Request(`https://game.test/api/professor?voice=${voice}`));
+    expect(audio.headers.get('content-type')).toBe('audio/mpeg');
+    expect(await audio.text()).toBe('mp3!');
+    expect(JSON.parse(String(f.mock.calls.find((c) => String(c[0]).includes('sarvam'))![1]?.body))).toMatchObject({ text: verdict.reply });
+    expect((await GET(new Request('https://game.test/api/professor?voice=someone-elses'))).status).toBe(404);
   });
   it('refuses other origins, bad input and long bodies', async () => {
     const f = vi.fn(); vi.stubGlobal('fetch', f);

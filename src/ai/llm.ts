@@ -1,6 +1,6 @@
 import type { AI, Judgement } from '../contracts';
 
-export type LlmVerdict = Pick<Judgement, 'score' | 'verdict' | 'reply'>;
+export type LlmVerdict = Pick<Judgement, 'score' | 'verdict' | 'reply' | 'voice'>;
 export interface LlmClient {
   probe(): void;
   available(): boolean;
@@ -11,9 +11,9 @@ export interface LlmClient {
 const VERDICTS = ['correct', 'bluff', 'caught'];
 export function readVerdict(x: unknown): LlmVerdict | null {
   if (typeof x !== 'object' || x === null) return null;
-  const { score, verdict, reply } = x as Record<string, unknown>;
+  const { score, verdict, reply, voice } = x as Record<string, unknown>;
   if (typeof score !== 'number' || !Number.isFinite(score) || typeof verdict !== 'string' || !VERDICTS.includes(verdict) || typeof reply !== 'string' || !reply.trim()) return null;
-  return { score: Math.min(1, Math.max(0, score)), verdict: verdict as LlmVerdict['verdict'], reply: reply.trim().slice(0, 320) };
+  return { score: Math.min(1, Math.max(0, score)), verdict: verdict as LlmVerdict['verdict'], reply: reply.trim().slice(0, 320), ...(typeof voice === 'string' && /^[\w-]{8,40}$/.test(voice) ? { voice } : {}) };
 }
 
 export interface LlmOptions { url?: string; enabled?: boolean; fetch?: typeof fetch; timeoutMs?: number; probeMs?: number }
@@ -49,7 +49,7 @@ export function createLlm(o: LlmOptions = {}): LlmClient {
         const v = r.ok ? readVerdict(await r.json()) : null;
         if (!v) throw new Error('bad reply');
         failures = 0;
-        return v;
+        return v.voice ? { ...v, voice: `${url}?voice=${v.voice}` } : v;
       } catch {
         // Two failures in a row: stop making the player wait for a minute.
         if (++failures >= 2) { failures = 0; restUntil = Date.now() + 60_000; }

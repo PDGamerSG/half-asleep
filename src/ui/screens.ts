@@ -1,74 +1,30 @@
-/** Title, how to play, day card, settings and pause. */
-import type { Day, Lecture, Settings, UI } from '../contracts';
-import { art, arrowNav, h, torn } from './dom';
+/** How to play, day card, settings and pause. */
+import type { Lecture, Settings } from '../contracts';
+import { art, h } from './dom';
 import { button, dismissed, type Layer } from './layer';
-import { createWordmark } from './wordmark';
-
-const DAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-type TitlePick = Awaited<ReturnType<UI['title']>>;
-
-export function title(layer: Layer, info: Parameters<UI['title']>[0], openSettings: () => Promise<void>): Promise<TitlePick> {
-  return new Promise((resolve) => {
-    const mark = createWordmark(layer.still);
-    const pick = (choice: TitlePick) => {
-      removeEventListener('keydown', onKey, true);
-      void page.close().then(mark.stop);
-      resolve(choice);
-    };
-    const row = (label: string, note: string, act: () => void) =>
-      h('li', {}, h('button', { type: 'button', class: 'row', onclick: act }, h('span', {}, label), h('i', {}, note)));
-    const start = button(info.hasSave ? 'Start again' : 'Go to class', () => pick('start'), 'btn btn-start', 'Enter');
-    const resume = info.hasSave ? button('Continue', () => pick('continue'), 'btn btn-start', 'Enter') : null;
-    const menu = h('div', { class: 'title-menu' },
-      resume ?? start,
-      h('ul', { class: 'slip', style: `clip-path:${torn('menu', 'b', 9, 40)}` },
-        resume ? row('Start again', 'from Monday', () => pick('start')) : null,
-        row('Daily lecture', 'same for everyone', () => pick('daily')),
-        row('How to play', '20 seconds', () => void howTo(layer)),
-        row('Settings', 'sound, webcam', () => void openSettings())),
-    );
-    if (resume && info.saveDay) resume.querySelector('span')!.append(h('small', {}, DAYS[info.saveDay as Day]));
-    arrowNav(menu);
-    const page = layer.open('title', 'Half-Asleep, main menu', [
-      h('div', { class: 'title-stack' }, mark.el,
-        h('p', { class: 'title-line' }, h('span', {}, 'It is 8 AM. You slept two hours. Hold your own eyelids open.')), menu,
-        info.best ? h('p', { class: 'best' }, h('span', {}, `Best so far: ${info.best}`)) : null),
-    ], resume ?? start);
-    const onKey = (e: KeyboardEvent) => {
-      if (page.el.inert || (e.key !== 'Enter' && e.key !== ' ')) return;
-      if (page.el.contains(document.activeElement) && document.activeElement !== page.el) return;
-      e.preventDefault();
-      (resume ?? start).click();
-    };
-    addEventListener('keydown', onKey, true);
-  });
-}
 
 const cap = (k: string) => `<span class="mini-key">${k}</span>`;
-/** Him, seen from your bench: which eye has to be open, for each place he can stand. */
-const SIDES = (() => {
-  const eye = (x: number, open: boolean) => open
-    ? `<path d="M${x - 4.6} 33q4.6 -6 9.2 0q-4.6 6 -9.2 0z" fill="#fffaf0" stroke="#17302f" stroke-width="1.6"/><circle cx="${x}" cy="33" r="1.9" fill="#17302f"/>`
-    : `<path d="M${x - 4.6} 32q4.6 5 9.2 0" fill="none" stroke="#17302f" stroke-width="1.8" stroke-linecap="round"/>`;
-  const spot = (x: number, him: number, l: boolean, r: boolean) =>
-    `<circle cx="${x + him}" cy="6" r="4" fill="#c2211c"/><path d="M${x + him - 5.5} 21v-4q0 -6 5.5 -6t5.5 6v4z" fill="#c2211c"/>${eye(x - 6, l)}${eye(x + 6, r)}`;
-  return `<svg viewBox="0 0 96 42">${spot(16, -7, true, false)}${spot(48, 0, true, true)}${spot(80, 7, false, true)}<path d="M32 4v34M64 4v34" stroke="#b4c1ea" stroke-width="1.5"/></svg>`;
-})();
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+const EYE = (x: number, y: number, open: boolean) => open
+  ? `<path d="M${x - 17} ${y}q17 -21 34 0q-17 21 -34 0z" fill="#fffaf0" stroke="#17302f" stroke-width="3"/><circle cx="${x}" cy="${y}" r="6.500" fill="#5b3a22"/><circle cx="${x + 2}" cy="${y - 2}" r="2" fill="#fff"/>`
+  : `<path d="M${x - 17} ${y - 2}q17 15 34 0" fill="none" stroke="#17302f" stroke-width="3.500" stroke-linecap="round"/><path d="M${x - 9} ${y + 6}l-3 6M${x} ${y + 8}v7M${x + 9} ${y + 6}l3 6" stroke="#17302f" stroke-width="2.500" stroke-linecap="round"/>`;
+const HIM = '<circle cx="80" cy="26" r="15" fill="#b8703f"/><path d="M66 20q14 -20 28 0z" fill="#17302f"/><path d="M70 33q10 -7 20 0q-10 5 -20 0z" fill="#17302f"/><path d="M58 66v-8q0 -15 22 -15t22 15v8z" fill="#fffaf0" stroke="#17302f" stroke-width="2.500"/>';
+const JOBS: [string, string, string, string][] = [
+  ['Stay awake', TOUCH ? 'Hold the two eye buttons. They are your eyelids. Fingers cramp, so take turns.' : `Hold ${cap('Q')} and ${cap('P')}. They are your eyelids. Fingers cramp, so take turns.`, '#cfe0f6', `<path d="M80 0v80" stroke="#17302f" stroke-width="2" stroke-dasharray="5 5"/>${EYE(42, 40, true)}${EYE(118, 40, false)}`],
+  ['Watch him', 'He writes: rest an eye. He turns round: open it. Sleep in front of him and he throws you out.', '#bfd9c8', `${HIM}<path d="M112 22l22 -9M113 32h25M112 42l22 9" stroke="#c2211c" stroke-width="4" stroke-linecap="round"/>`],
+  ['Asleep? Get out of the dream', 'Catch 3 lost notes. That unlocks the door. If class looks wrong after that, you are still asleep.', '#f3b7a0', '<circle cx="34" cy="26" r="13" fill="#ffd36b"/><rect x="104" y="12" width="32" height="56" fill="#ff9e7a" stroke="#17302f" stroke-width="4"/><circle cx="129" cy="42" r="3" fill="#17302f"/><path d="M58 34l20 -7 7 22 -20 7z" fill="#fffaf0" stroke="#17302f" stroke-width="2.500"/><path d="M65 38l9 -3M67 45l9 -3" stroke="#1f3fd1" stroke-width="2.500"/>'],
+  ['Thrown out? Race back', 'Washroom to classroom, on a chair with wheels. The first two late students get in.', '#ffd98c', '<path d="M8 66h144" stroke="#17302f" stroke-width="3"/><circle cx="66" cy="20" r="10" fill="#b8703f"/><path d="M56 48v-9q0 -9 10 -9t10 9v9h20" fill="none" stroke="#2f6bff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 26v26h34M66 52v6M54 59h24" fill="none" stroke="#17302f" stroke-width="4" stroke-linecap="round"/><circle cx="54" cy="62" r="4" fill="#17302f"/><circle cx="78" cy="62" r="4" fill="#17302f"/><path d="M12 30h22M6 42h26M14 54h18" stroke="#c2211c" stroke-width="3.500" stroke-linecap="round"/>'],
+];
 
+/** Shown before the first lecture and from the menus: the whole game in four pictures. */
 export async function howTo(layer: Layer): Promise<void> {
-  const item = (keys: string, head: string, body: string) =>
-    h('li', {}, h('div', { class: 'how-keys', html: keys }), h('div', {}, h('h3', {}, head), h('p', {}, body)));
   await new Promise<void>((resolve) => {
-    const page = layer.open('howto dim', 'How to play', [
-      h('div', { class: 'sheet ruled how' }, h('h2', {}, 'How to stay awake'),
-        h('ul', {},
-          item(cap('Q') + cap('P'), 'Hold up your eyelids', 'Q is the left one, P is the right one. Your fingers cramp, so take turns.'),
-          item(SIDES, 'He only sees the eye on his side', 'If he stands on your left, keep the left eye open. On your right, the right eye. In the middle, both. Rest the other one.'),
-          item(cap('W') + cap('O'), 'Balance your head', 'Tap W to tip it left and O to tip it right. It weighs five kilos and wants the desk.'),
-          item(cap('Space'), 'Slap yourself', 'Wakes you up. Everyone hears it.'),
-          item('<svg viewBox="0 0 64 40"><path d="M4 8h56M4 20h56M4 32h56" stroke="#9db0e6" stroke-width="1.5"/><path d="M6 17q3-9 6 0t6 0t6 1t6 2q12 3 30 14" fill="none" stroke="#1f3fd1" stroke-width="2.4" stroke-linecap="round"/></svg>', 'Your notes are the score', 'What you hear gets written down. What you miss becomes a scribble. Friday\'s exam is on all of it.'),
-          item('<svg viewBox="0 0 64 40"><rect x="22" y="3" width="21" height="34" fill="#ff9e7a" stroke="#17302f" stroke-width="3"/><circle cx="38" cy="21" r="2" fill="#17302f"/></svg>', 'If you do fall asleep', `${matchMedia('(pointer: coarse)').matches ? 'Hold Walk, drag to look around,' : 'Walk through the dream with WASD and the mouse,'} and find the door. If the classroom looks wrong afterwards, you are not awake. ${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} the wrong thing.`)),
-        button('Understood', () => void page.close().then(resolve), 'btn', 'Enter')),
+    const page = layer.open('howto dim', 'What you have to do', [
+      h('div', { class: 'sheet brief' }, h('h2', {}, 'Survive five days of 8 AM lectures'),
+        h('p', { class: 'brief-line' }, 'You slept two hours. What you hear becomes your notes. Friday is an exam on your notes.'),
+        h('ol', {}, ...JOBS.map(([head, body, bg, pic], i) => h('li', {}, h('div', { class: 'brief-pic', style: `background:${bg}`, html: `<svg viewBox="0 0 160 80" aria-hidden="true">${pic}</svg>` }), h('h3', {}, `${i + 1}. ${head}`), h('p', { html: body })))),
+        h('p', { class: 'brief-line' }, TOUCH ? 'When he asks you something, pick an answer or type a lie. Good lies count.' : 'When he asks you something, press 1, 2 or 3, or type a lie. Good lies count.'),
+        button('I understand', () => void page.close().then(resolve), 'btn', 'Enter')),
     ]);
     page.el.querySelector<HTMLElement>('.btn')!.focus({ preventScroll: true });
     page.el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); void page.close().then(resolve); } });

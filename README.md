@@ -15,18 +15,20 @@ I stay up too late, fall asleep in 8 AM lectures, and then bluff when the profes
 An open eye sees the classroom. A closed eye sees a dream. The screen splits down the bridge of your nose, so with one eyelid up you are in both places at once.
 
 - **Q and P** hold up your left and right eyelid. Fingers cramp, so take turns.
-- **W and O** balance your head. It wants the desk.
+- **Rest one eye while he writes on the board.** Open it when he turns round. That is the whole job.
+- **W and O** balance your head, from Wednesday on. It wants the desk.
 - **Space** slaps you awake. Everyone hears it.
-- **Both eyes shut** and you are asleep: walk through the dream with WASD and the mouse, and find the door.
+- **Both eyes shut** and you are asleep: steer through the dream, catch three lost pages of your notes, and the door unlocks. Every page you catch repairs a line you missed.
+- **Thrown out?** You wash your face and race back down the corridor on a chair with wheels, against three other late students. The first two get in. Chai is a speed boost. **B** asks for the washroom pass before he throws you out.
 - **Did you really wake up?** Sometimes the classroom you wake in is wrong. The professor has six fingers, or everybody is facing you. Click what is wrong, or sink deeper.
-- **He sees the eye on his side.** If he stands on your left, keep the left one open.
+- **He sees the eye on his side.** If he stands on your left, keep the left one open. (On Monday any open eye will do.)
 
 ## A week, not a level
 
 | Day | Lecture | What changes |
 |---|---|---|
-| Monday | Physics: falling | Learn to hold up your eyelids |
-| Tuesday | History: bad kings | The fan is slow and warm |
+| Monday | Physics: falling | A short lesson, then your eyelids are your problem |
+| Tuesday | History: big decisions | The fan is slow and warm |
 | Wednesday | Biology: sleep | You are in the front bench |
 | Thursday | Astronomy: the dark | The projector is on and the lights are off |
 | Friday | Surprise exam | Open book. The book is your own notes |
@@ -35,29 +37,29 @@ Between days you spend the night on your phone: sleep, reels or the assignment. 
 
 What you hear is written in your notebook. What you miss turns into a scribble. **Friday's exam is built mostly from the lines you slept through.** There are five endings.
 
-There is also a daily lecture, which is the same for everyone.
+There is also a daily lecture, which is the same for everyone, and the Washroom Derby, which is the corridor race on its own.
 
 ## What the AI does
 
-The professor stops the lecture and asks you a question. You type anything. The AI decides if you know it, half know it, or are bluffing well enough to get away with it. Your bluffs are remembered and can come back in the exam.
+The professor stops the lecture and asks you a question. Pick one of three answers, or type anything. The AI decides if you know it, half know it, or are bluffing well enough to get away with it. Your bluffs are remembered and can come back in the exam.
 
 | Layer | Model | Where it runs | When |
 |---|---|---|---|
 | Meaning | `all-MiniLM-L6-v2` sentence embeddings, through Transformers.js | In your browser, on WebGPU or WASM | Every answer |
 | Rules | Written by hand: numbers, negations, near misses, prompt injection | In your browser | Every answer |
-| Voice | `claude-haiku-5-5` through the Claude API | On our server, never in the browser | When the server has a key. If it is slow or down, the layers above answer |
+| Judge and wit | `claude-haiku-5-5` through the Claude API | On our server, never in the browser | When the server has a key. If it is slow or down, the layers above answer |
 | Real eyelids | MediaPipe Face Landmarker | In your browser. Video never leaves the device | Only when you turn on the webcam in Settings |
-| Professor's voice | Kokoro-82M | Generated before release, shipped as audio files | Lectures |
+| Professor's voice | Sarvam AI, Bulbul v4 Flash, Indian English | Lectures are recorded before release by `tools/audio/sarvam_voice.py`. Replies are spoken live by our server | Lectures always. Replies when the server has a Sarvam key |
 
 The game is complete without a server key or a network connection to a model. The verdict card always says which layer judged you.
 
-The models in your browser are open weights and free. The live voice uses the paid Claude API, with a limit per player and per day.
+The models in your browser are open weights and free. The live judge uses the paid Claude API and the voice uses the paid Sarvam API, both with limits per day.
 
 ## Scoring
 
 - **Heard:** each lecture line counts for the share of it you were awake for.
 - **Exam:** five questions, five marks each, plus a small bonus for each assignment block.
-- **Suspicion:** rises when he looks at you and the eye he can see is shut, when you slap yourself in front of him, or when a bluff fails. At 100% you are thrown out. Press Space to pretend that never happened.
+- **Suspicion:** rises when he looks at you and the eye he can see is shut, when you slap yourself in front of him, or when a bluff fails. At 100% you are thrown out, and you race back or take the absence.
 - **Ending:** depends on the exam, hours slept, bluffs believed, and times thrown out.
 
 ## How it was checked
@@ -81,7 +83,7 @@ npm test
 npm run build
 ```
 
-To give the professor his live voice, set `ANTHROPIC_API_KEY` on the server. Never commit a key. `.env.example` lists the optional settings.
+To let Claude judge the answers, set `ANTHROPIC_API_KEY` on the server. To hear his replies aloud, also set `SARVAM_API_KEY`. Never commit a key. `.env.example` lists the optional settings.
 
 To serve the game and its API from one Node server, as [`render.yaml`](render.yaml) does:
 
@@ -102,6 +104,7 @@ Three.js, TypeScript and Vite. No game engine and no UI framework.
 - `src/core/sim.ts` is the whole lecture as plain, deterministic code with no rendering. The tests and the bot use it.
 - `src/core/compositor.ts` draws the classroom and the dream to separate targets and joins them with one shader: eyelids, drowsy defocus, and the seam.
 - `src/classroom` and `src/characters` load models made in Blender by the scripts in `tools/`. The room light is baked.
+- `src/race` is the corridor race: `rules.ts` is the whole race with no rendering, the rest draws it.
 - `src/dream` builds the four dream worlds in code.
 - `src/audio` makes the music and effects in the browser.
 - `src/ai` holds the judge and the webcam eyelids.

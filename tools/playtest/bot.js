@@ -11,7 +11,13 @@ window.__bot = (opts = {}) => {
   const see = (name) => { if (log.screens[log.screens.length - 1] !== name) log.screens.push(name); };
   let lastMode = '', wait = 0;
   const id = setInterval(() => {
-    const h = window.__half, sim = h.sim();
+    const h = window.__half, sim = h.sim(), race = h.game.race?.sim;
+    if (race) {
+      see('race'); if (skill < 0.2) return;
+      const me = race.racers[0], hit = (l, a, b) => race.course.props.find((o) => o.lane === l && o.at > me.z + a && o.at < me.z + b), o = hit(me.lane, 0, 9);
+      if (o) { const free = [me.lane - 1, me.lane + 1].filter((l) => l >= 0 && l < 3 && !hit(l, -1, 10)); if (free.length) tap(free[0] < me.lane ? 'ArrowLeft' : 'ArrowRight'); else if (o.at - me.z < 3) tap('Space'); wait = 1; }
+      return;
+    }
     if (wait > 0) { wait--; return; }
     const input = [...document.querySelectorAll('#ui input:not([type=range]):not([type=checkbox]), #ui textarea')].find((i) => visible(i));
     const next = button(/^(Next question|Put the pen down|Collect the result)/);
@@ -28,8 +34,8 @@ window.__bot = (opts = {}) => {
     const empty = rows.findIndex((r) => !r.querySelector('[aria-pressed=true]'));
     if (empty >= 0) { [...rows[empty].querySelectorAll('button')].find((b) => b.innerText.trim() === nights[empty])?.click(); wait = 2; return; }
     if (skipToExam && button(/^Skip to Friday/)) { see('report'); button(/^Skip to Friday/).click(); wait = 8; return; }
-    const go = button(/^(Go to class|Continue|Sit down|Tomorrow|Next question|Collect the result|Friday|Done|Back to)/);
-    if (go) { const t = go.innerText.trim(); see(/Tomorrow|Friday|Done/.test(t) ? 'report' : /Sit down/.test(t) ? 'verdict' : /Go to|Continue/.test(t) ? 'title' : 'exam'); if (/Tomorrow|Friday|Done/.test(t)) log.days++; go.click(); wait = 8; return; }
+    const go = button(/^(GO 2 CLASS|CONTINUE|I understand|Accept the absence|Go to class|Continue|Sit down|Tomorrow|Next question|Collect the result|Friday|Done|Back to)/);
+    if (go) { const t = go.innerText.trim(); see(/Tomorrow|Friday|Done/.test(t) ? 'report' : /Sit down/.test(t) ? 'verdict' : /Accept/.test(t) ? 'absent' : /Go to|GO 2|understand|Continue|CONTINUE/.test(t) ? 'title' : 'exam'); if (/Tomorrow|Friday|Done/.test(t)) log.days++; go.click(); wait = 8; return; }
     if (button(/^Repeat the week/)) { see('ending'); log.ended = true; log.text = document.querySelector('#ui').innerText.replace(/\s+/g, ' ').slice(0, 400); clearInterval(id); return; }
     if (!sim) return;
     if (sim.mode !== lastMode) { lastMode = sim.mode; see(sim.mode); if (sim.mode === 'dream') { log.dreams++; for (const c of [...held]) key(c, false); } if (sim.mode === 'fakeWake') log.fakes++; }

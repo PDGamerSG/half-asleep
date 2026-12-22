@@ -48,7 +48,7 @@ export function createAI(deps: Partial<AIDeps> = {}): AI {
         if (sim && score > 0.6 && rules.score < 0.3 && rules.floor === 0 && evidence(sim, rules) < EMBED_ABSURD) score = 0.3;
         const verdict: Judgement['verdict'] = score >= 0.65 ? 'correct' : rules.cap === 0 ? 'caught' : said.verdict === 'correct' ? verdictFor(score, bluffPower(answer, rules, sim), q.context) : said.verdict;
         // If the guard overruled the model, its reply no longer fits.
-        return { score, verdict, reply: verdict === said.verdict ? said.reply : reply({ ...q, rules, verdict }), source: 'llm' };
+        return { score, verdict, reply: verdict === said.verdict ? said.reply : reply({ ...q, rules, verdict }), source: 'llm', ...(verdict === said.verdict && said.voice ? { voice: said.voice } : {}) };
       }
     }
     return local(q, rules, rules.floor > 0 ? null : await within(similar, left()));

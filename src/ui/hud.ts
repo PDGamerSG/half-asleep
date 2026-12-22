@@ -90,13 +90,14 @@ export class Hud {
   private build() {
     const q = this.key('Q', 'KeyQ', 'Q'), w = this.key('W', 'KeyW', 'W'), o = this.key('O', 'KeyO', 'O'), p = this.key('P', 'KeyP', 'P');
     const slap = this.key('Space', 'Space', matchMedia('(pointer: coarse)').matches ? 'Slap yourself' : 'Space: slap yourself');
+    const pass = this.key('B', 'KeyB', matchMedia('(pointer: coarse)').matches ? 'Washroom' : 'B: washroom');
     const eyeL = art(eyeSvg('ha-eye-l', '#5b3a22', false), 'lid-eye'), eyeR = art(eyeSvg('ha-eye-r', '#5b3a22', false), 'lid-eye');
     const neck = art(neckSvg, 'neck-art');
     const keys = h('div', { class: 'keys', 'aria-hidden': 'true' },
       h('div', { class: 'group lid-l' }, eyeL, q.el, h('span', { class: 'tape' }, 'Hold: left eyelid')),
       h('div', { class: 'group neck' }, neck, h('div', { class: 'pair' }, w.el, o.el), h('span', { class: 'tape' }, 'Tap: neck')),
       h('div', { class: 'group lid-r' }, eyeR, p.el, h('span', { class: 'tape' }, 'Hold: right eyelid')),
-      slap.el);
+      h('div', { class: 'spare' }, slap.el, pass.el));
 
     const pillow = art(pillowSvg, 'pillow');
     const sleepText = h('span', { class: 'tape' }, 'Sleepy');
@@ -114,7 +115,7 @@ export class Hud {
     const caption = h('p', { class: 'caption' });
     const plane = art(planeSvg, 'plane');
     const metres = h('b', {}, '');
-    const cue = h('div', { class: 'dream-cue' }, plane, h('div', { class: 'cue-text' }, metres, h('span', { class: 'cue-how' }, 'WASD + mouse to walk. Find the door.')));
+    const cue = h('div', { class: 'dream-cue' }, plane, h('div', { class: 'cue-text' }, metres, h('span', { class: 'cue-how' }, matchMedia('(pointer: coarse)').matches ? 'Steer with the eye buttons' : 'Steer with the arrow keys or the mouse')));
     const off = h('p', { class: 'off-note' }, `...something is off. ${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} it.`);
     this.el.append(top, caption, keys, this.page.el, cue, off);
 
@@ -130,7 +131,7 @@ export class Hud {
       slapFill: move(slap.el.querySelector<HTMLElement>('.heat')!), slapReady: flag(slap.el, 'ready'),
       pillow: move(pillow), fill: move(find(pillow, '.fill')), sleepText: say(sleepText),
       profLid: move(find(profEye, '.lid')), veins: fade(find(profEye, '.veins')), profEye: move(profEye), profText: say(profText), profBad: flag(profText, 'bad'),
-      clock: say(clock), marker: move(marker), caption,
+      pass: flag(pass.el, 'unseen'), clock: say(clock), marker: move(marker), caption,
       plane: move(plane), metres: say(metres),
       mode: cached<string>((v) => { this.el.dataset.mode = v; }),
       off: flag(this.el, 'is-off'),
@@ -178,7 +179,7 @@ export class Hud {
     if (st.mode === 'dream') {
       // doorBearing: positive is to the right of where you look.
       v.plane(`rotate(${((st.doorBearing * 180) / Math.PI).toFixed(0)}deg)`);
-      v.metres(st.doorDistance < 3 ? 'Door. Right there.' : `Door, ${Math.round(st.doorDistance)} m`);
+      v.metres(st.pagesLeft ? `Lost note, ${Math.round(st.doorDistance)} m. ${st.pagesLeft} to go.` : st.doorDistance < 3 ? 'Door. Right there.' : `Door, ${Math.round(st.doorDistance)} m`);
       return;
     }
 
@@ -205,6 +206,7 @@ export class Hud {
     v.pushO(st.neck < -0.3);
     v.slapFill(`scaleX(${step(clamp(st.slapReady), 80)})`);
     v.slapReady(st.slapReady >= 1);
+    v.pass(!st.pass);
 
     v.fill(`translateY(${(52 * (1 - step(clamp(st.sleepiness)))).toFixed(1)}px)`);
     const plump = 0.94 + step(st.sleepiness) * 0.2;
@@ -220,9 +222,9 @@ export class Hud {
     const seen = st.profState === 'staring' || st.profState === 'turning';
     const x = st.profX;
     v.ruleOn(seen);
-    if (seen) v.rule(x === undefined ? 'He only sees the eye on his side' : x < -0.6 ? 'He sees your left eye' : x > 0.6 ? 'He sees your right eye' : 'He sees both eyes');
-    v.wantL(seen && x !== undefined && x <= 0.6 && st.lidL < 0.4);
-    v.wantR(seen && x !== undefined && x >= -0.6 && st.lidR < 0.4);
+    if (seen) v.rule(st.day === 1 ? 'Any open eye will do' : x === undefined ? 'He only sees the eye on his side' : x < -0.6 ? 'He sees your left eye' : x > 0.6 ? 'He sees your right eye' : 'He sees both eyes');
+    v.wantL(seen && st.day > 1 && x !== undefined && x <= 0.6 && st.lidL < 0.4);
+    v.wantR(seen && st.day > 1 && x !== undefined && x >= -0.6 && st.lidR < 0.4);
 
     const left = Math.max(0, Math.ceil(st.timeLeft));
     v.clock(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);

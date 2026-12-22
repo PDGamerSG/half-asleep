@@ -174,9 +174,10 @@ export function createAudio(): AudioEngine {
       syncDrowsy();
       syncBeds();
     },
-    say(factId, line, dur) {
+    say(factId, line, dur, live) {
       stopVoice();
       if (!ctx || !graph) return;
+      if (live) files.set(factId, fetch(live).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
       const c = ctx, g = graph, token = voiceToken;
       const gain = c.createGain();
       gain.connect(g.voice);
@@ -185,6 +186,7 @@ export function createAudio(): AudioEngine {
         voiceToken++;
         const t = c.currentTime + 0.02;
         if (!buffer) {
+          if (live) { gain.disconnect(); return; } // A reply is also on paper: silence beats mumbling.
           voiceNodes = { stop: mumble(c, gain, t, line, Math.max(0.6, dur)), gain };
           return;
         }
@@ -198,7 +200,7 @@ export function createAudio(): AudioEngine {
         src.onended = () => { g.droop.disconnect(src.detune); gain.disconnect(); };
         voiceNodes = { stop: [src], gain };
       };
-      const slow = setTimeout(() => speak(null), 1200);
+      const slow = setTimeout(() => speak(null), live ? 7000 : 1200);
       void voice(factId, c).then((b) => { clearTimeout(slow); speak(b); });
       // Have the next line decoded before he gets there.
       const next = factId.replace(/\d+$/, (n) => String(Number(n) + 1));

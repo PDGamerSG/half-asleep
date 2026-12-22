@@ -6,6 +6,8 @@ import '@fontsource-variable/familjen-grotesk';
 import './tokens.css';
 import './hud.css';
 import './screens.css';
+import './retro.css';
+import '@fontsource/vt323/latin.css';
 import type { CreateUI, DayReport, Settings } from '../contracts';
 import { paperGrain, wait } from './dom';
 import { ending } from './ending';
@@ -15,7 +17,10 @@ import { Hud } from './hud';
 import { Layer } from './layer';
 import { night } from './night';
 import { report } from './report';
-import { dayCard, howTo, pause, settingsPage, title } from './screens';
+import { h } from './dom';
+import { raceEnd } from './raceend';
+import { title } from './retro';
+import { dayCard, howTo, pause, settingsPage } from './screens';
 import { Toasts } from './toasts';
 import { ask, verdict } from './viva';
 
@@ -38,7 +43,8 @@ export const createUI: CreateUI = (root) => {
   const toasts = new Toasts();
   let daily = false;
   let yesterday: DayReport | null = null;
-  root.append(hud.el, toasts.el);
+  const coach = h('div', { class: 'coach', role: 'status', hidden: true });
+  root.append(hud.el, toasts.el, coach);
   const layer = new Layer(root, settings);
 
   const applySettings = () => {
@@ -67,6 +73,7 @@ export const createUI: CreateUI = (root) => {
     title: async (info) => {
       await fonts;
       const pick = await title(layer, info, () => settingsPage(layer, changed));
+      if (pick === 'start') await howTo(layer);
       daily = pick === 'daily';
       yesterday = null;
       return pick;
@@ -81,6 +88,13 @@ export const createUI: CreateUI = (root) => {
     report: async (r, canSkip) => { await fonts; yesterday = r; return report(layer, r, canSkip, daily); },
     exam: async (items, judge, notes) => { await fonts; return exam(layer, items, judge, notes); },
     ending: async (e) => { await fonts; return ending(layer, e); },
+    coach: (text, small) => {
+      coach.hidden = !text;
+      if (!text) return;
+      coach.replaceChildren(...text.split(/(\[\w+\])/).filter(Boolean).map((t) => (t[0] === '[' ? h('kbd', {}, t.slice(1, -1)) : document.createTextNode(t))), ...(small ? [h('small', {}, small)] : []));
+      coach.style.animation = 'none'; void coach.offsetWidth; coach.style.animation = '';
+    },
+    raceEnd: (r) => raceEnd(layer, r),
     pause: () => pause(layer, changed),
     toast: (text, tone = 'info') => toasts.add(text, tone),
   };

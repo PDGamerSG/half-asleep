@@ -1,6 +1,6 @@
 /** The professor points at you. Then he decides. */
 import type { Judgement, QuestionPrompt } from '../contracts';
-import { art, guardInput, h } from './dom';
+import { art, guardInput, h, held, rng } from './dom';
 import { notesSvg } from './handwriting';
 import { button, dismissed, type Layer } from './layer';
 
@@ -8,7 +8,9 @@ const SLATE = 'polygon(0 1.5%,1.200% 0,38% .4%,99% 0,100% 2%,99.700% 61%,96.500%
 
 export function ask(layer: Layer, q: QuestionPrompt): Promise<string> {
   return new Promise((resolve) => {
-    const input = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', maxlength: 160, 'aria-label': 'Your answer', placeholder: 'Say something. Anything.', 'data-focus': true });
+    const order = rng(q.fact.id), options = [q.fact.answers[0]!, ...q.fact.wrong].map((t) => ({ t, r: order() })).sort((a, b) => a.r - b.r).map((o) => o.t);
+    const choices = h('div', { class: 'choices', role: 'group', 'aria-label': 'Possible answers' }, ...options.map((t, i) => h('button', { type: 'button', onclick: () => end(t) }, h('kbd', {}, String(i + 1)), t)));
+    const input = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', maxlength: 160, 'aria-label': 'Your answer', placeholder: 'Or type your own answer. Bluffing is allowed.' });
     const bar = h('i', {}), secs = h('b', {}, String(Math.ceil(q.seconds)));
     let done = false;
     const end = (text: string) => {
@@ -27,15 +29,22 @@ export function ask(layer: Layer, q: QuestionPrompt): Promise<string> {
           h('p', { class: 'you' }, 'You. Yes, you. Stand up.'),
           h('h2', {}, q.fact.question),
           h('div', { class: 'timer', role: 'timer' }, bar, secs))),
+        choices,
         h('div', { class: 'viva-low' },
           h('div', { class: 'scrap' }, h('span', {}, useless ? 'Your notes on this:' : 'Your notes, for once:'),
             notesSvg([{ factId: q.fact.id, text: q.fact.note, heard: q.heard, done: true }], 330, { size: 20, pitch: 27, minLines: 2 }),
             useless ? h('small', {}, 'Not helpful. Bluff with confidence.') : null),
           form)),
-    ], input);
+    ]);
     guardInput(input);
-    // Clicking anywhere keeps the answer line in focus.
-    page.el.addEventListener('pointerdown', (e) => { if (!(e.target as HTMLElement).closest('button,input')) { e.preventDefault(); input.focus(); } });
+    // 1, 2 and 3 choose. Any letter starts typing, unless that key was already down for an eyelid.
+    const stuck = new Set(held), born = performance.now();
+    page.el.addEventListener('keyup', (e) => stuck.delete(e.code));
+    page.el.addEventListener('keydown', (e) => {
+      if (e.target === input || e.repeat || stuck.has(e.code) || e.metaKey || e.ctrlKey || performance.now() - born < 350) return;
+      const n = Number(e.key);
+      if (e.key.length === 1 && n >= 1 && n <= options.length) { e.preventDefault(); end(options[n - 1]!); } else if (/^[a-z]$/i.test(e.key) && (!'qpwob'.includes(e.key.toLowerCase()) || performance.now() - born > 2500)) input.focus();
+    });
     const shrink = bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: q.seconds * 1000, fill: 'forwards' });
     // He waits if you look away: the clock only runs while this tab is visible.
     let left = q.seconds, last = performance.now();

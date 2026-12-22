@@ -13,7 +13,8 @@ export { dreamLine } from './lines';
 
 const BUILDERS: Record<LectureId, (c: Ctx) => World> = { physics, history, biology, astronomy };
 const ORDER: LectureId[] = ['physics', 'history', 'biology', 'astronomy'];
-const EYE = 1.62, SPEED = 3.4, LIMIT = 45;
+const PAGES = 5, NEED = 3;
+const EYE = 1.62, SPEED = 4.4, LIMIT = 45;
 const clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp;
 const wrapPi = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -24,6 +25,15 @@ export const createDream: CreateDream = (renderer): DreamView => {
   const noise = makeNoise(), u = makeUniforms(noise.texture), mats = makeMaterials(u);
   const door = makeDoor(u, mats);
   scene.add(door.group);
+
+  // Lost pages of your notebook. Bright, turning, and always a little off the straight path.
+  const sheet = document.createElement('canvas'); sheet.width = 128; sheet.height = 160;
+  const pen = sheet.getContext('2d')!; pen.fillStyle = '#fffbe6'; pen.fillRect(0, 0, 128, 160); pen.strokeStyle = '#e58d86'; pen.lineWidth = 3; pen.strokeRect(22, -4, 0.1, 170);
+  pen.strokeStyle = '#2448e0'; pen.lineWidth = 6; pen.lineCap = 'round'; for (let y = 28; y < 150; y += 22) { pen.beginPath(); pen.moveTo(34, y); for (let x = 34; x < 84 + (y * 7) % 34; x += 7) pen.lineTo(x, y + Math.sin(x * 1.3 + y) * 5); pen.stroke(); }
+  const sheetMap = new THREE.CanvasTexture(sheet); sheetMap.colorSpace = THREE.SRGBColorSpace;
+  const sheetGeo = new THREE.PlaneGeometry(0.72, 0.9), haloGeo = new THREE.RingGeometry(0.7, 0.735, 40);
+  const sheetMat = new THREE.MeshBasicMaterial({ map: sheetMap, side: THREE.DoubleSide }), haloMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe08a').multiplyScalar(2.2), transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+  const pages = Array.from({ length: PAGES }, () => { const g = new THREE.Group(), p = new THREE.Mesh(sheetGeo, sheetMat), h = new THREE.Mesh(haloGeo, haloMat); g.add(p, h); g.visible = false; g.renderOrder = 70; scene.add(g); return { g, p, h, at: new THREE.Vector3(), left: false }; });
 
   // Drifting motes that wrap around the player.
   const dustU = { uCol: { value: new THREE.Color() }, uSize: { value: 0.02 }, uVel: { value: new THREE.Vector3() } };
@@ -45,7 +55,21 @@ export const createDream: CreateDream = (renderer): DreamView => {
   let current: LectureId = 'physics', depth = 0, seed = 1;
   const pos = new THREE.Vector3(), vel = new THREE.Vector3(), doorPos = new THREE.Vector3(6, 0, -14);
   let yaw = 0, pitch = 0, yawV = 0, pitchV = 0, feet = 0, bob = 0, drift = 0, roll = 0, open = 0, clock = 0, tEnter = 0;
-  let extraYaw = 0;
+  let extraYaw = 0, walking = false, got = 0;
+  /** A trail of pages that zigzags from where you stand towards the door. */
+  const scatter = () => {
+    const w = worlds[current], r = rng(seed * 7.1 + 3), dx = doorPos.x - pos.x, dz = doorPos.z - pos.z, d = Math.hypot(dx, dz), side = r() > 0.5 ? 1 : -1;
+    pages.forEach((p, i) => {
+      const t = (4.5 + (Math.max(d, 15) - 5.5) * (i / (PAGES - 1))) / d, off = (i % 2 ? -1 : 1) * side * (i ? 1.8 + r() * 1.4 : 0.4);
+      let x = pos.x + dx * t - (dz / d) * off, z = pos.z + dz * t + (dx / d) * off;
+      for (const c of w.colliders) { const k = Math.hypot(x - c.x, z - c.z), R = c.r + 1; if (k < R) { x = c.x + ((x - c.x) / (k || 1)) * R; z = c.z + ((z - c.z) / (k || 1)) * R; } }
+      p.at.set(x, w.height(x, z) + 1.35, z); p.left = true; p.g.visible = true;
+    });
+    got = 0;
+  };
+  const bearing = (v: THREE.Vector3) => wrapPi(Math.atan2(v.x - pos.x, -(v.z - pos.z)) + yaw + extraYaw);
+  const nearest = () => { let best: THREE.Vector3 | null = null, k = Infinity; for (const p of pages) if (p.left) { const d = Math.hypot(p.at.x - pos.x, p.at.z - pos.z) * (1 + 0.6 * Math.abs(bearing(p.at))); if (d < k) { k = d; best = p.at; } } return best; };
+  const target = () => (walking && got < NEED ? nearest() : null) ?? doorPos;
 
   const applyMood = (m: Mood, w: World) => {
     u.uZen.value.set(m.zen); u.uMid.value.set(m.mid); u.uHor.value.set(m.hor); u.uNad.value.set(m.nad); u.uSunCol.value.set(m.sun);
@@ -116,6 +140,7 @@ export const createDream: CreateDream = (renderer): DreamView => {
     const face = Math.atan2(pos.x - doorPos.x, pos.z - doorPos.z) + (r() - 0.5) * 0.7;
     door.group.rotation.y = face;
     u.uDoor.value.copy(doorPos); u.uDoorFwd.value.set(Math.sin(face), 0, Math.cos(face));
+    walking = false; got = 0; pages.forEach((p) => { p.left = false; p.g.visible = false; });
     vel.set(0, 0, 0); yaw = 0; pitch = 0.05; yawV = pitchV = 0; drift = 0; roll = 0; open = 0; tEnter = clock; extraYaw = 0;
     feet = w.height(pos.x, pos.z);
     u.uCurl.value = current === 'astronomy' ? 0 : 0.0007 * depth;
@@ -171,15 +196,23 @@ export const createDream: CreateDream = (renderer): DreamView => {
     if (!w) return;
     const t = time - tEnter;
     if (input) {
+      if (!walking) { walking = true; scatter(); }
+      // A sleepwalker's sense of direction: with no hand on the wheel you slowly turn towards what you need.
+      const goal = target(), off = bearing(goal);
+      if (Math.abs(input.yaw) < 1e-4) yaw -= clamp(off, -1, 1) * (goal === doorPos && walking ? 1.5 : 0.4) * dt;
+      // Pages want to be found.
+      for (const p of pages) if (p.left) { const ex = pos.x - p.at.x, ez = pos.z - p.at.z, e = Math.hypot(ex, ez); if (e < 2.8) { const k = Math.min(1, (dt * 3.2) / (e || 1)); p.at.x += ex * k; p.at.z += ez * k; } }
       yawV = input.yaw; pitchV = input.pitch;
       yaw += yawV; pitch = clamp(pitch + pitchV, -1.2, 1.25);
       extraYaw = damp(extraYaw, 0, 3, dt);
       const len = Math.max(1, Math.hypot(input.x, input.y)), s = Math.sin(yaw), c = Math.cos(yaw);
       const mx = input.x / len, my = input.y / len;
-      const tx = (mx * c - my * s) * SPEED, tz = (-mx * s - my * c) * SPEED;
+      const near = Math.hypot(goal.x - pos.x, goal.z - pos.z), pace = SPEED * (Math.abs(off) > 0.7 && near < 7 ? 0.22 : 1);
+      const tx = (mx * c - my * s) * pace, tz = (-mx * s - my * c) * pace;
       const k = mx || my ? 3.6 : 2.2;
       vel.x = damp(vel.x, tx, k, dt); vel.z = damp(vel.z, tz, k, dt);
     } else {
+      if (walking) { walking = false; pages.forEach((p) => { p.left = false; p.g.visible = false; }); }
       // Drift: enough parallax to feel afloat, never far enough to lose the composition.
       drift += dt;
       const v = 0.55 * Math.exp(-drift / 11), s = Math.sin(yaw), c = Math.cos(yaw);
@@ -207,8 +240,9 @@ export const createDream: CreateDream = (renderer): DreamView => {
     roll = damp(roll, (current === 'physics' ? tilt(t) : 0) + strafe, 2.5, dt);
 
     const dd = doorDistance();
-    open = damp(open, clamp((7.5 - dd) / 5.5, 0, 1), 3, dt);
+    open = damp(open, walking && got < NEED ? 0 : clamp((7.5 - dd) / 5.5, 0, 1), 3, dt);
     door.set(open, time);
+    pages.forEach((p, i) => { p.g.position.copy(p.at); p.g.position.y += Math.sin(time * 1.7 + i) * 0.14; p.p.rotation.y = time * 1.5 + i; p.h.quaternion.copy(camera.quaternion); });
     w.update?.(dt, time, depth);
     pose(time);
   };
@@ -221,10 +255,16 @@ export const createDream: CreateDream = (renderer): DreamView => {
       if (worlds[theme]) { show(); place(); }
     },
     update,
-    doorDistance,
+    doorDistance: () => Math.hypot(target().x - pos.x, target().z - pos.z),
     // Positive: the door is to the right.
-    doorBearing: () => wrapPi(Math.atan2(doorPos.x - pos.x, -(doorPos.z - pos.z)) + yaw + extraYaw),
-    reachedDoor: () => built && doorDistance() < 1.3,
+    doorBearing: () => bearing(target()),
+    takePage() {
+      const p = pages.find((q) => q.left && Math.hypot(q.at.x - pos.x, q.at.z - pos.z) < 1.5);
+      if (p) { p.left = false; p.g.visible = false; got++; }
+      return !!p;
+    },
+    needs: () => (walking ? Math.max(0, NEED - got) : 0),
+    reachedDoor: () => built && (!walking || got >= NEED) && doorDistance() < 1.9,
     dispose() {
       disposed = true;
       scene.traverse((o) => {

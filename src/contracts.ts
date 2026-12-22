@@ -13,6 +13,8 @@ export interface Fact {
   question: string;
   /** Model answer first, then other accepted phrasings. */
   answers: string[];
+  /** Two tempting mistakes, offered next to the right answer. */
+  wrong: [string, string];
   /** Seconds this line takes to say. */
   dur: number;
 }
@@ -118,6 +120,10 @@ export interface DreamView {
   /** Signed angle in radians from view direction to door (for a compass cue). */
   doorBearing(): number;
   reachedDoor(): boolean;
+  /** Lost pages of your notes float between you and the door. True on the frame you catch one. */
+  takePage(): boolean;
+  /** Pages still to catch before the door unlocks. While above 0, distance and bearing lead to the nearest page. */
+  needs(): number;
   dispose(): void;
 }
 export type CreateDream = (renderer: THREE.WebGLRenderer) => DreamView;
@@ -152,9 +158,13 @@ export interface HudState {
   dreamDepth: number;
   doorBearing: number;
   doorDistance: number;
+  /** Lost notes to catch before the door opens. */
+  pagesLeft?: number;
   day: Day;
   /** First lecture only: which HUD groups to show yet. All true otherwise. */
   reveal: { neck: boolean; slap: boolean; notes: boolean };
+  /** The washroom pass can still be used. */
+  pass?: boolean;
 }
 
 export type NightChoice = 'sleep' | 'reels' | 'assignment';
@@ -168,6 +178,8 @@ export interface Judgement {
   /** The professor's spoken reply, one or two sentences. */
   reply: string;
   source: 'llm' | 'embedding' | 'rules';
+  /** Address of the reply spoken aloud, when the server has a voice. */
+  voice?: string;
 }
 
 export interface DayReport {
@@ -193,7 +205,7 @@ export interface Settings { volume: number; captions: boolean; reducedMotion: bo
 
 export interface UI {
   /** Title over the live 3D scene. Resolves with what the player picked. */
-  title(info: { hasSave: boolean; saveDay: Day | null; best: string | null }): Promise<'start' | 'continue' | 'daily'>;
+  title(info: { hasSave: boolean; saveDay: Day | null; best: string | null; raceBest: string | null }): Promise<'start' | 'continue' | 'daily' | 'race'>;
   howTo(): Promise<void>;
   /** Night before: fill four 2-hour blocks, 11 PM to 7 AM. */
   night(day: Day, dayName: string): Promise<NightResult>;
@@ -205,6 +217,9 @@ export interface UI {
   ask(q: QuestionPrompt): Promise<string>;
   verdict(j: Judgement): Promise<void>;
   /** Short floating message, for example "CRAMP!" or "He is looking". */
+  /** One instruction that stays until it is done. `keys` in [brackets] are drawn as keys. Null hides it. */
+  coach(text: string | null, small?: string): void;
+  raceEnd(r: { place: number; time: number; won: boolean; best: boolean; kicked: boolean }): Promise<'again' | 'on'>;
   toast(text: string, tone?: 'info' | 'bad' | 'good'): void;
   /** 'exam' skips straight to Friday. Offer it from Monday on, on every report before Thursday. */
   report(r: DayReport, canSkip: boolean): Promise<'next' | 'exam'>;
@@ -213,8 +228,8 @@ export interface UI {
   pause(): Promise<'resume' | 'title'>;
   settings: Settings;
   onSettings(cb: (s: Settings) => void): void;
-  /** Touch buttons report here; key is one of Q W O P Space. */
-  onTouchKey(cb: (key: 'Q' | 'W' | 'O' | 'P' | 'Space', down: boolean) => void): void;
+  /** Touch buttons report here; key is one of Q W O P B Space. */
+  onTouchKey(cb: (key: 'Q' | 'W' | 'O' | 'P' | 'B' | 'Space', down: boolean) => void): void;
 }
 export type CreateUI = (root: HTMLElement) => UI;
 
@@ -242,9 +257,9 @@ export interface AudioEngine {
   setVolume(v: number): void;
   play(s: Sfx, gain?: number): void;
   /** Ambient bed: classroom fan and murmur, dream pad, night crickets, title music. Crossfade. */
-  ambience(kind: 'title' | 'classroom' | 'dream' | 'night' | 'exam' | 'none', theme?: LectureId): void;
+  ambience(kind: 'title' | 'classroom' | 'dream' | 'night' | 'exam' | 'race' | 'none', theme?: LectureId): void;
   /** Professor voice for a fact. Uses /audio/voice/<id>.mp3 when present, else synthesised mumbling. */
-  say(factId: string, line: string, dur: number): void;
+  say(factId: string, line: string, dur: number, url?: string): void;
   stopVoice(): void;
   /** 0 awake .. 1 asleep: low-pass and reverb everything from the classroom. */
   setDrowsy(v: number): void;

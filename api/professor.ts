@@ -173,8 +173,34 @@ export function readOutput(text: string): { score: number; verdict: 'correct' | 
   return { score, verdict: score >= 0.65 ? 'correct' : x.verdict === 'correct' ? 'bluff' : x.verdict, reply };
 }
 
+/* ---------- Voice ---------- */
+/** Only replies this server has just written can be spoken, so nobody can use it as a free voice service. */
+const spoken = new Map<string, Promise<ArrayBuffer | null>>();
+const VOICE_CAP = 1500;
+let voiced = 0, voiceDay = '';
+function speak(text: string): string | undefined {
+  const key = process.env.SARVAM_API_KEY, day = new Date().toISOString().slice(0, 10);
+  if (!key) return undefined;
+  if (day !== voiceDay) { voiceDay = day; voiced = 0; }
+  if (++voiced > (Number(process.env.VOICE_DAILY_CAP) || VOICE_CAP)) return undefined;
+  const id = crypto.randomUUID();
+  spoken.set(id, (async () => {
+    const r = await post('https://api.sarvam.ai/text-to-speech', { 'api-subscription-key': key }, {
+      model: 'bulbul:v4-flash', speaker: 'shubh_en_narration', language_code: 'en-IN', text, pace: 1.05, pitch: -0.2, speech_sample_rate: 24000, output_audio_codec: 'mp3',
+    }, 8000) as { audios?: string[] };
+    return r.audios?.[0] ? Uint8Array.from(atob(r.audios[0]), (c) => c.charCodeAt(0)).buffer : null;
+  })().catch(() => null));
+  if (spoken.size > 60) spoken.delete(spoken.keys().next().value!);
+  return id;
+}
+
 /* ---------- Routes ---------- */
-export function GET(): Response {
+export async function GET(req?: Request): Promise<Response> {
+  const id = req ? new URL(req.url).searchParams.get('voice') : null;
+  if (id) {
+    const audio = await spoken.get(id);
+    return audio ? new Response(audio, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'private, max-age=600' } }) : json({ error: 'no voice' }, 404);
+  }
   return json({ llm: providers().length > 0 });
 }
 
@@ -208,7 +234,8 @@ export async function POST(req: Request): Promise<Response> {
       if (!out) continue;
       const score = guard(out.score, rules);
       // Send the overruled verdict too: the client notices and writes its own reply.
-      return json({ ...out, score });
+      const voice = speak(out.reply);
+      return json({ ...out, score, ...(voice ? { voice } : {}) });
     } catch { /* try the next provider; never log, the error could carry the request */ }
   }
   return json({ error: 'model unavailable' }, 502);
