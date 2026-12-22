@@ -19,26 +19,27 @@ export function readVerdict(x: unknown): LlmVerdict | null {
 export interface LlmOptions { url?: string; enabled?: boolean; fetch?: typeof fetch; timeoutMs?: number; probeMs?: number }
 
 export function createLlm(o: LlmOptions = {}): LlmClient {
-  const url = o.url ?? '/api/professor';
+  const url = o.url ?? (import.meta.env.VITE_PROFESSOR_URL || '/api/professor');
   const call: typeof fetch = o.fetch ?? ((...a) => fetch(...a));
   // Plain `vite dev` has no API routes. A dev setup that has them can opt in with VITE_LLM=1.
   const enabled = o.enabled ?? (import.meta.env.PROD || import.meta.env.VITE_LLM === '1');
   let up = false, failures = 0, restUntil = 0;
   let probing: Promise<void> | null = null;
 
+  // The server may be asleep too. Waking it takes up to a minute, so this starts on the title screen.
   const probe = () => (probing ??= (async () => {
     if (!enabled) return;
     try {
-      const r = await call(url, { signal: AbortSignal.timeout(o.probeMs ?? 2500) });
+      const r = await call(url, { signal: AbortSignal.timeout(o.probeMs ?? 75_000) });
       up = r.ok && (await r.json() as { llm?: unknown }).llm === true;
-    } catch { up = false; }
+    } catch { up = false; probing = null; }
   })());
 
   return {
     probe: () => void probe(),
     available: () => up && Date.now() >= restUntil,
     async judge(q) {
-      await probe();
+      await Promise.race([probe(), new Promise((r) => setTimeout(r, 600))]); // never make the player wait for a cold start
       if (!up || Date.now() < restUntil) return null;
       try {
         const r = await call(url, {

@@ -17,12 +17,13 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers } });
 
 /* ---------- Guards ---------- */
-/** Browsers always send Origin on a POST, and scripts on other sites cannot forge it. */
+/** Browsers always send Origin on a POST, and scripts on other sites cannot forge it. The game's own Vercel address is a friend. */
+const FRIENDS = new Set(['https://half-asleep.vercel.app']);
+export const friendly = (origin: string | null | undefined): origin is string => !!origin && FRIENDS.has(origin);
 function sameOrigin(req: Request): boolean {
-  const site = req.headers.get('sec-fetch-site');
-  if (site && site !== 'same-origin') return false;
-  const origin = req.headers.get('origin');
-  if (!origin) return false;
+  const site = req.headers.get('sec-fetch-site'), origin = req.headers.get('origin');
+  if (friendly(origin)) return true;
+  if (!origin || site && site !== 'same-origin') return false;
   try { return new URL(origin).host === (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? new URL(req.url).host); } catch { return false; }
 }
 

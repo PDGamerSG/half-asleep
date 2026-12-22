@@ -36,6 +36,8 @@ describe('POST', () => {
     const f = vi.fn(); vi.stubGlobal('fetch', f);
     expect((await POST(req(good, { origin: 'https://evil.test' }))).status).toBe(403);
     expect((await POST(req(good, { 'sec-fetch-site': 'cross-site' }))).status).toBe(403);
+    vi.stubEnv('LLM_DAILY_CAP', '9999');
+    expect((await POST(req('{', { origin: 'https://half-asleep.vercel.app', 'sec-fetch-site': 'cross-site' }))).status).toBe(400);
     for (const b of ['{', '[]', { ...good, factId: 'nope' }, { ...good, answer: 5 }, { ...good, answer: '  ' }, { ...good, context: 'x' }, { ...good, heard: 'a' }]) expect((await POST(req(b))).status).toBe(400);
     expect((await POST(req({ ...good, answer: 'x'.repeat(5000) }))).status).toBe(413);
     expect(f).not.toHaveBeenCalled();

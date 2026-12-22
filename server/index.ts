@@ -3,7 +3,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream';
-import { GET, POST } from '../api/professor';
+import { friendly, GET, POST } from '../api/professor';
 
 const ROOT = resolve(process.env.STATIC_DIR ?? 'dist');
 const MAX_BODY = 8000;
@@ -16,6 +16,9 @@ const TYPES: Record<string, string> = {
 
 async function api(req: IncomingMessage, res: ServerResponse): Promise<void> {
   let out: Response;
+  const origin = req.headers.origin;
+  if (friendly(origin)) { res.setHeader('access-control-allow-origin', origin); res.setHeader('vary', 'origin'); }
+  if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' }).end(); return; }
   if (req.method === 'GET') out = GET();
   else if (req.method === 'POST') {
     const parts: Buffer[] = [];

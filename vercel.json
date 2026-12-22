@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
+  "buildCommand": "VITE_PROFESSOR_URL=https://half-asleep.onrender.com/api/professor npm run build",
   "headers": [
     { "source": "/(models|audio)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
   ]
