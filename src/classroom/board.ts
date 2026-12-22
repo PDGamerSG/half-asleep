@@ -119,6 +119,12 @@ export function blackboard(parent:T.Group) {
   const ink = quad(parent,chalk,5.43,1.501,0,1.76,-6.599)
   ink.renderOrder = 2
   const star = new T.MeshBasicMaterial({map:starMap(),transparent:true,depthWrite:false})
+  star.onBeforeCompile = shader=>{
+    shader.fragmentShader='varying vec2 starUv;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
+      'outgoingLight*=mix(.044,1.,smoothstep(.52,.79,starUv.x));\n#include <opaque_fragment>')
+    shader.vertexShader='varying vec2 starUv;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      'starUv=uv;\n#include <begin_vertex>')
+  }
   const sky = quad(parent,star,5.44,1.51,0,1.76,-6.605)
   sky.renderOrder = 1
   let heading = '', notes:string[] = []
@@ -181,8 +187,9 @@ export function blackboard(parent:T.Group) {
     mirrored.value = mirror?1:0
     sky.visible = projector>.001
     star.opacity=projector
-    star.color.setScalar(2.28)
+    star.color.setScalar(1.53)
     star.map!.offset.x=time*.006
-    chalk.opacity=1-projector*.67
+    chalk.opacity=1-projector*.04
+    chalk.color.setScalar(1+projector*.7)
   }}
 }

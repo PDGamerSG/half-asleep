@@ -27,7 +27,7 @@ export function fixtures(root:T.Group) {
   trim.tube(0,clockY,-6.635,.275,.275,.19,'#39332e',Math.PI/2)
   trim.tube(0,clockY,-6.528,.25,.25,.032,'#bb864f',Math.PI/2)
   trim.tube(0,clockY,clockZ+.027,.017,.017,.024,'#9a2920',Math.PI/2)
-  quad(root,new T.MeshBasicMaterial({map:dial(),alphaTest:.5}),.469,.469,0,clockY,clockZ)
+  const face=quad(root,new T.MeshBasicMaterial({map:dial(),alphaTest:.5}),.469,.469,0,clockY,clockZ)
   function hand(w:number,h:number,z:number,color:string) {
     const b = new Batch()
     b.box(0,h*.35,0,w,h,.006,color)
@@ -64,6 +64,7 @@ export function fixtures(root:T.Group) {
   trim.build(root)
   let backwards=0
   return (dt:number,time:number,progress:number,reverse:boolean,floor:boolean,warm:number,dark:number)=>{
+    face.material.color.setRGB(1-dark*.92,1-dark*.84,1-dark*.62)
     backwards = reverse ? backwards+dt*5 : 0
     const minutes = progress*50-backwards
     hour.rotation.z=-(8+minutes/60)*TAU/12

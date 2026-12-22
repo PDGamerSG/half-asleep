@@ -1,3 +1,4 @@
+import { relight } from './lighting'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -138,7 +139,7 @@ function fallback(root: T.Group) {
   b.build(root)
 }
 
-export function architecture(root:T.Group) {
+export function architecture(root:T.Group, lighting:T.Vector2) {
   let destroyed = false
   const base = import.meta.env.BASE_URL+'models/classroom/'
   const ready = Promise.allSettled([
@@ -168,6 +169,7 @@ export function architecture(root:T.Group) {
         map: o.name==='Teak' ? wood : paint, lightMap, lightMapIntensity: 6*Math.PI,
         vertexColors: true
       })
+      relight(o.material,lighting,o.name==='Shell')
     })
     root.add(model.value.scene)
   }).catch(()=>{ if(!destroyed) fallback(root) })

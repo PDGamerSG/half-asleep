@@ -1,3 +1,4 @@
+import { contacts, details } from './details'
 import { air } from './air'
 import { courtyard } from './windows'
 import { desk } from './desk'
@@ -16,12 +17,15 @@ export const createClassroom:CreateClassroom = () => {
   sun.position.set(-5,2.7,2.9)
   const sky = new T.HemisphereLight(0xc4e4ed,0xcb9a77,1.55)
   root.add(sun,sky)
-  const room = architecture(root)
+  const lighting = new T.Vector2()
+  const room = architecture(root,lighting)
+  const updateContacts = contacts(root)
   const board = blackboard(root)
   const updateFixtures = fixtures(root)
   const updateDesk=desk(root)
   const updateWindows=courtyard(root)
   const updateAir=air(root)
+  details(root)
   const seats = rows.flatMap((z,i)=>[-1,1].flatMap(s=>
     (i===0 ? [1.23,2.4,3.56] : [1.36,2.66]).map(x=>seat(x*s,z))))
   let anomaly: AnomalyId|null = null
@@ -57,6 +61,8 @@ export const createClassroom:CreateClassroom = () => {
       sun.intensity=(2.45+warm*.5-cold*1.6)*(1-dark*.92)
       sky.intensity=1.55+cold*.74-dark*.89
       sky.color.setRGB(.57-dark*.48,.78-dark*.54,.89)
+      lighting.set(dark,cold)
+      updateContacts(frame.profX,anomaly==='fanUpsideDown')
       updateDesk(time,frame.twist==='frontBench',cold,tint)
       updateAir(time,warm,dark,cold)
       updateWindows(time,dark,anomaly==='fishOutside',warm)
