@@ -67,7 +67,9 @@ export function judgeRules(fact: Fact, answer: string): RuleResult {
   const inRange = (q: Quantity) => okNumbers.some((n) => sameQuantity(q, n.unit || !q.unit ? n : { ...n, unit }));
   const nums = mergeTimes(p.quantities);
   const numberHit = nums.some(inRange);
-  const numberMiss = nums.some((q) => !inRange(q) && (needsNumber || !context.some((c) => sameQuantity(q, c))));
+  // "8 light years" is not a time, whatever the number.
+  const wrongUnit = unit !== 'mps' && needsNumber && /\b(light.?years?|k?m|kilomet\w+|met(er|re)s?|miles?|degrees?|percent|kg|tonnes?)\b|%/i.test(text);
+  const numberMiss = wrongUnit || nums.some((q) => !inRange(q) && (needsNumber || !context.some((c) => sameQuantity(q, c))));
 
   if (needsNumber) {
     if (nums.length && !numberMiss) return p.tokens.some((t) => t.startsWith('!#')) ? out('opposite', 0.2, 0.3) : out('match', 0.95, 1, 0.9);

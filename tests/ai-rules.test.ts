@@ -17,7 +17,7 @@ describe('numbers', () => {
   it('compares strictly, with units', () => {
     expect(kind('ast1', '8 minutes')).toBe('exact');
     expect(kind('ast1', 'eight minutes 20 seconds')).toBe('match');
-    for (const a of ['80 minutes', 'eighty', '8 hours', '8 seconds', '0.8', '18']) expect(kind('ast1', a)).toBe('number');
+    for (const a of ['80 minutes', 'eighty', '8 hours', '8 seconds', '0.8', '18', '8 light years']) expect(judgeRules(fact('ast1'), a).cap, a).toBeLessThan(0.65);
     expect(kind('ast1', '8 or 80 minutes')).toBe('shotgun');
     expect(kind('bio6', '7 to 9 hours')).toBe('match');
     expect(kind('phy1', '98')).toBe('number');
