@@ -45,8 +45,8 @@ describe('POST', () => {
   it('limits each address', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => gem(verdict)));
     const codes = [];
-    for (let i = 0; i < 14; i++) codes.push((await POST(req(good))).status);
-    expect(codes.filter((c) => c === 200)).toHaveLength(12);
+    for (let i = 0; i < 42; i++) codes.push((await POST(req(good))).status);
+    expect(codes.filter((c) => c === 200)).toHaveLength(40);
     expect(codes.at(-1)).toBe(429);
   });
   it('tries the other provider when the first fails or talks nonsense', async () => {
