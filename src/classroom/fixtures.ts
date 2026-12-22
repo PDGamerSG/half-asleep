@@ -60,7 +60,7 @@ export function fixtures(root:T.Group) {
     lights[sign===1?1:0].tube(sign*1.85,2.955,-6.55,.032,.032,1.62,'#fffbdf',0,Math.PI/2)
     for(const z of [-4.67,-1.7,1.55]) lights[0].tube(sign*2.28,3.235,z,.035,.035,1.6,'#f2faff',0,Math.PI/2)
   }
-  const lamps=lights.map(b=>b.build(root,new T.MeshBasicMaterial()).material)
+  const lamps=lights.map(b=>{ const m=new T.MeshBasicMaterial(); b.build(root,m); return m })
   trim.build(root)
   let backwards=0
   return (dt:number,time:number,progress:number,reverse:boolean,floor:boolean,warm:number,dark:number)=>{

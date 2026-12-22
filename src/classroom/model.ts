@@ -67,7 +67,7 @@ export class Batch {
     this.add(new T.CylinderGeometry(top,bottom,h,24),col,x,y,z,0,rx,rz)
   }
 
-  build(parent: T.Object3D, mat = new T.MeshBasicMaterial({vertexColors:true})) {
+  build(parent: T.Object3D, mat: T.Material = new T.MeshBasicMaterial({vertexColors:true})) {
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(this.positions,3))
     g.setAttribute('color', new T.Float32BufferAttribute(this.colors,3))
