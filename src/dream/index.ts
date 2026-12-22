@@ -100,13 +100,13 @@ export const createDream: CreateDream = (renderer): DreamView => {
     let best = -1;
     const side = r() > 0.5 ? 1 : -1;
     for (let i = 0; i < 40; i++) {
-      const s = i % 4 === 3 ? -side : side, a = s * (0.4 + r() * 0.36);
+      const s = i % 4 === 3 ? -side : side, a = s * ((current === 'history' ? 0.24 : 0.4) + r() * 0.4);
       const x = pos.x + Math.sin(a) * dist, z = pos.z - Math.cos(a) * dist;
       let clear = 6;
       for (const c of w.colliders) {
         clear = Math.min(clear, Math.hypot(c.x - x, c.z - z) - c.r - 1.2);
         const t = clamp(((c.x - pos.x) * (x - pos.x) + (c.z - pos.z) * (z - pos.z)) / (dist * dist), 0, 1);
-        clear = Math.min(clear, Math.hypot(pos.x + (x - pos.x) * t - c.x, pos.z + (z - pos.z) * t - c.z) - c.r + 0.6);
+        clear = Math.min(clear, Math.hypot(pos.x + (x - pos.x) * t - c.x, pos.z + (z - pos.z) * t - c.z) - c.r - 0.2);
       }
       if (clear > best) { best = clear; doorPos.set(x, 0, z); }
     }

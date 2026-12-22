@@ -140,7 +140,9 @@ export function biology(ctx: Ctx): World {
     colliders.push({ x, z, r: s * 1.25 });
   };
   for (const [x, z, s] of [[-8.5, -9, 1.1], [11.5, -13, 1.5], [-17, -19, 2.2], [3.5, -8, 0.7], [21, -22, 3.4], [-24, -4, 2.4], [16, 2, 1.9], [-12, 11, 2], [8, 14, 1.8], [-27, -32, 4], [32, 8, 3], [24, 25, 2.8], [-26, 22, 3], [2, 31, 3], [12, -40, 4.2]]) cluster(x, z, s);
-  group.add(instanced(pillow(), solid, P));
+  const pg = pillow(), pm = pg.attributes.aMat;
+  for (let i = 0; i < pm.count; i++) pm.setX(i, Math.max(pm.getX(i), 0.05));
+  group.add(instanced(pg, solid, P));
 
   // Neuron trees.
   const T: Inst[][] = [[], []];
@@ -204,7 +206,7 @@ export function biology(ctx: Ctx): World {
     shadow: { half: 48, skip: [sky, haze, shafts, dol, calf, bed, kelp, jelly, board] },
     mood: {
       zen: 0x0a4a9a, mid: 0x07186a, hor: 0x10309a, nad: 0x120f4a, sun: 0x28c8f0, sunDir: [0.16, 0.9, -0.42], sunK: [5, 0.3],
-      key: 0xb8f0ff, keyK: 1.25, ambUp: 0x5a78d8, ambDn: 0xa03fc0, ambK: 0.42, rim: 0x55e8ff,
+      key: 0xb8f0ff, keyK: 0.95, ambUp: 0x5a78d8, ambDn: 0xa03fc0, ambK: 0.34, rim: 0x55e8ff,
       shade: [0.5, 2.4, 1.5, 0.16], fog: [0.0088, 0.95, 0, 0.1],
       dust: { col: 0x9ff4ff, k: 1.3, size: 0.026, vel: [0.08, 0.14, 0.05] },
     },

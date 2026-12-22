@@ -22,7 +22,7 @@ vec3 sky(vec3 d){
   vec3 c = skyBase(d);
   float s = dot(d, uSunDir);
   float ang = acos(clamp(s, -1.0, 1.0));
-  c += vec3(1.0, 0.72, 0.42) * smoothstep(0.176, 0.168, ang) * mix(vec3(1.1, 0.35, 0.22), vec3(1.7, 1.25, 0.8), smoothstep(-0.14, 0.14, d.y - uSunDir.y));
+  c += vec3(1.0, 0.72, 0.42) * smoothstep(0.176, 0.168, ang) * mix(vec3(0.9, 0.16, 0.12), vec3(1.2, 0.72, 0.30), smoothstep(-0.14, 0.14, d.y - uSunDir.y));
   float hy = max(d.y, 0.0) + 0.12;
   vec2 cu = d.xz / hy;
   float ci = textureLod(uNoise, cu*vec2(0.035, 0.11) + uTime*0.0011, 0.0).r;
@@ -92,7 +92,7 @@ export function physics(ctx: Ctx): World {
   ]));
 
   // Stepping stones, laid toward the door on every visit.
-  const N = 17, cols = [0xe0312b, 0x21463a, 0x6a4bd8, 0xffb648, 0x1f7fd1, 0xf06a9a];
+  const N = 20, cols = [0xe0312b, 0x21463a, 0x6a4bd8, 0xffb648, 0x1f7fd1, 0xf06a9a];
   const stoneAt = Array.from({ length: N }, () => new THREE.Vector4());
   const stones = instanced(textbook(), solid, Array.from({ length: N }, (_, i) => ({ p: [0, 0, 0], tint: cols[i % cols.length] }) as Inst));
   group.add(stones);
@@ -117,9 +117,11 @@ export function physics(ctx: Ctx): World {
     },
     enter(rand, door) {
       const L = Math.hypot(door.x, door.z), nx = -door.z / L, nz = door.x / L, bend = (rand() - 0.5) * 5;
+      const used = Math.min(N, Math.round(L / 1.75));
       for (let i = 0; i < N; i++) {
-        const t = 0.1 + 0.83 * (i / (N - 1)), c = Math.sin(t * Math.PI) * bend + (rand() - 0.5) * 0.5;
-        const x = door.x * t + nx * c, z = door.z * t + nz * c, s = 1.25 + rand() * 0.4, y = height(x, z) + 0.12 + rand() * 0.12;
+        if (i >= used) { setInst(stones, i, { p: [0, -50, 0], s: 0.001 }); stoneAt[i].set(0, -50, 0, 0); continue; }
+        const t = 0.12 + 0.8 * (i / (used - 1)), c = Math.sin(t * Math.PI) * bend + (rand() - 0.5) * 0.5;
+        const x = door.x * t + nx * c, z = door.z * t + nz * c, s = 1.0 + rand() * 0.3, y = height(x, z) + 0.1 + rand() * 0.12;
         setInst(stones, i, { p: [x, y, z], r: [(rand() - 0.5) * 0.12, rand() * 6.28, (rand() - 0.5) * 0.12], s });
         stoneAt[i].set(x, y + 0.24 * s, z, s);
       }

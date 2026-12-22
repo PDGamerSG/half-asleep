@@ -147,6 +147,7 @@ void main(){
     N = normalize(N + vec3(b0 - bx, 0.0, b0 - bz) * 6.5 + vec3(c0 - cx, 0.0, c0 - cz) * 3.4 * near);
     float puff = b0*0.7 + c0*0.3*near + 0.15;
     alb *= mix(vec3(0.20, 0.12, 0.66), vec3(1.0, 0.82, 0.80), smoothstep(0.30, 0.98, puff));
+    alb *= mix(vec3(0.42, 0.26, 0.92), vec3(1.0), smoothstep(-2.6, 2.2, vW.y + (puff - 0.5)*2.0));
     trans = smoothstep(0.35, 1.0, puff);
   #elif defined(DUNE)
     vec2 q = vW.xz;
@@ -168,7 +169,7 @@ void main(){
     float pick = hash13(vec3(id, 3.0));
     vec3 cloth = mix(vec3(0.10, 0.13, 0.52), vec3(0.06, 0.36, 0.56), step(0.5, pick));
     cloth = mix(cloth, vec3(0.42, 0.10, 0.52), step(0.8, pick));
-    alb *= cloth * (0.12 + 0.62*smoothstep(0.0, 0.26, edge));
+    alb *= cloth * (0.08 + 0.44*smoothstep(0.0, 0.26, edge));
     float along = e.x < e.y ? g.y : g.x;
     float st = smoothstep(0.03, 0.012, abs(edge - 0.045)) * step(0.42, fract(along*7.0));
     float near = 1.0 - smoothstep(12.0, 46.0, dist);
@@ -213,7 +214,7 @@ void main(){
   vec3 dl = uDoor + vec3(0.0, 1.1, 0.0) - vW;
   float d2 = dot(dl, dl); vec3 dn = dl / sqrt(d2 + 0.01);
   float cone = smoothstep(0.05, 0.75, dot(-dn, uDoorFwd));
-  col += (alb*0.8 + 0.12) * vec3(1.0, 0.86, 0.62) * uDoorGlow * (0.18 + 2.6*cone) * (0.45 + 0.55*max(dot(N, dn), 0.0)) * 5.0 / (1.0 + d2*0.32);
+  col += (alb*0.8 + 0.12) * vec3(1.0, 0.86, 0.62) * uDoorGlow * (0.18 + 2.6*cone) * (0.45 + 0.55*max(dot(N, dn), 0.0)) * 2.6 / (1.0 + d2*0.32) * smoothstep(0.9, 3.0, d2);
 
   col += vCol * emi * 3.0 + glow;
 

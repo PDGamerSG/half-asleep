@@ -12,15 +12,15 @@ export interface Door {
 /** A plain green classroom door that should not be here. Faces +Z. */
 export function makeDoor(u: Uniforms, mats: Materials): Door {
   const group = new THREE.Group();
-  const G = 0x3f8f6c, G2 = 0x2c6e54, F = 0x8a5632, WORN = 0xb9c9a4, BR = 0xe0b050;
+  const G = 0x3c9a6e, G2 = 0x277052, F = 0x8a5632, WORN = 0xb9c9a4, BR = 0xe0b050;
   const frame = merge([
     box(0.13, 2.36, 0.2, F, -0.585, 1.18, 0, { ao: 0.25, r: 0.02 }), box(0.13, 2.36, 0.2, F, 0.585, 1.18, 0, { ao: 0.25, r: 0.02 }), box(1.36, 0.14, 0.22, F, 0, 2.36, 0, { r: 0.02 }),
     box(1.3, 0.05, 0.3, 0x6d4a30, 0, 0.02, 0, { r: 0.015 }), box(1.04, 2.2, 0.03, G2, 0, 1.15, -0.085, { r: 0.01, ao: 0.3 }),
     box(0.44, 0.13, 0.02, 0xf6f0dc, 0, 2.36, 0.115, { r: 0.004 }), box(0.3, 0.02, 0.01, 0x21463a, 0, 2.375, 0.128, { r: 0.002 }), box(0.2, 0.014, 0.01, 0x21463a, 0, 2.34, 0.128, { r: 0.002 }),
   ]);
-  const L = [box(0.985, 2.17, 0.05, G, 0.4925, 1.125, 0, { ao: 0.22, r: 0.012 })];
+  const L = [box(0.985, 2.17, 0.05, G, 0.4925, 1.125, 0, { ao: 0.22, r: 0.012, emi: 0.05 })];
   for (const [y, h] of [[0.5, 0.62], [1.22, 0.56], [1.83, 0.42]]) {
-    L.push(box(0.72, h, 0.02, G2, 0.4925, y, 0.026, { r: 0.008 }), box(0.64, h - 0.08, 0.026, G, 0.4925, y, 0.03, { r: 0.01, ao: 0.15 }));
+    L.push(box(0.72, h, 0.02, G2, 0.4925, y, 0.026, { r: 0.008 }), box(0.64, h - 0.08, 0.026, G, 0.4925, y, 0.03, { r: 0.01, ao: 0.15, emi: 0.05 }));
   }
   L.push(box(0.8, 0.2, 0.008, 0x9aa49a, 0.4925, 0.15, 0.03, { r: 0.003, gloss: 0.6 }));                                    // kick plate
   for (const [x, y, w, h] of [[0.9, 1.0, 0.1, 0.24], [0.06, 0.3, 0.05, 0.3], [0.94, 1.75, 0.04, 0.18], [0.3, 0.27, 0.22, 0.03], [0.62, 0.8, 0.12, 0.02]]) L.push(box(w, h, 0.006, WORN, x, y, 0.029, { r: 0.003 }));
@@ -69,8 +69,8 @@ export function makeDoor(u: Uniforms, mats: Materials): Door {
     set(open, time) {
       const a = -(0.13 + open * 1.0 + Math.sin(time * 0.9) * 0.012);
       main.leaf.rotation.y = mir.leaf.rotation.y = a;
-      haloK.value = 0.12 + open * 0.42; fanK.value = open * 0.2;
-      u.uDoorGlow.value = 0.34 + open * 1.3;
+      haloK.value = 0.12 + open * 0.16; fanK.value = open * 0.12;
+      u.uDoorGlow.value = 0.4 + open * 0.9;
     },
     setMirror(on) { mir.g.visible = on; beamDn.visible = on; },
   };
