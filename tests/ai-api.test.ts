@@ -9,7 +9,7 @@ const req = (body: unknown, headers: Record<string, string> = {}) => new Request
 });
 const gem = (o: unknown) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] } }] }));
 const grq = (o: unknown) => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(o) } }] }));
-const claude = (o: unknown, stop_reason = 'end_turn') => new Response(JSON.stringify({ id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-opus-5-6', stop_reason, content: [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'text', text: JSON.stringify(o) }], usage: {} }), { headers: { 'content-type': 'application/json' } });
+const claude = (o: unknown, stop_reason = 'end_turn') => new Response(JSON.stringify({ id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', stop_reason, content: [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'text', text: JSON.stringify(o) }], usage: {} }), { headers: { 'content-type': 'application/json' } });
 const verdict = { score: 0.9, verdict: 'correct', reply: 'Yes. Sit down.' };
 
 beforeEach(() => { ip++; vi.stubEnv('GEMINI_API_KEY', 'gem-secret'); vi.stubEnv('GROQ_API_KEY', ''); vi.stubEnv('ANTHROPIC_API_KEY', ''); });
@@ -45,8 +45,8 @@ describe('POST', () => {
   it('limits each address', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => gem(verdict)));
     const codes = [];
-    for (let i = 0; i < 32; i++) codes.push((await POST(req(good))).status);
-    expect(codes.filter((c) => c === 200)).toHaveLength(30);
+    for (let i = 0; i < 14; i++) codes.push((await POST(req(good))).status);
+    expect(codes.filter((c) => c === 200)).toHaveLength(12);
     expect(codes.at(-1)).toBe(429);
   });
   it('tries the other provider when the first fails or talks nonsense', async () => {
@@ -65,7 +65,7 @@ describe('POST', () => {
     const r = await POST(req(good)), text = await r.text();
     expect(JSON.parse(text)).toEqual(verdict);
     expect(text).not.toContain('ant-secret');
-    expect(JSON.parse(body.sent)).toMatchObject({ model: 'claude-opus-5-6', output_config: { effort: 'low' } });
+    expect(JSON.parse(body.sent)).toMatchObject({ model: 'claude-haiku-5-5', output_config: { effort: 'low' } });
     for (const stop of ['refusal', 'max_tokens', 'schema_enforcement_failed']) {
       const f = vi.fn(async (u: unknown) => (String(u).includes('anthropic') ? claude({ ...verdict, reply: 'Half a' }, stop) : gem(verdict)));
       vi.stubGlobal('fetch', f);

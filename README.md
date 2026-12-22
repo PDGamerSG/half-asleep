@@ -45,7 +45,7 @@ The professor stops the lecture and asks you a question. You type anything. The 
 |---|---|---|---|
 | Meaning | `all-MiniLM-L6-v2` sentence embeddings, through Transformers.js | In your browser, on WebGPU or WASM | Every answer |
 | Rules | Written by hand: numbers, negations, near misses, prompt injection | In your browser | Every answer |
-| Voice | `claude-opus-5-6` through the Claude API | On our server, never in the browser | When the server has a key. If it is slow or down, the layers above answer |
+| Voice | `claude-haiku-5-5` through the Claude API | On our server, never in the browser | When the server has a key. If it is slow or down, the layers above answer |
 | Real eyelids | MediaPipe Face Landmarker | In your browser. Video never leaves the device | Only when you turn on the webcam in Settings |
 | Professor's voice | Kokoro-82M | Generated before release, shipped as audio files | Lectures |
 

@@ -8,9 +8,9 @@ export const config = { maxDuration: 10 };
 
 const DEADLINE_MS = 4800;
 const MAX_BODY = 4000;
-const PER_MINUTE = 30;
+const PER_MINUTE = 12;
 /** Model calls per server per day, whoever asks. A public game must not be able to empty the account. */
-const DAILY_CAP = 3000;
+const DAILY_CAP = 2000;
 const FACTS = new Map(LECTURES.flatMap((l) => l.facts.map((f) => [f.id, { fact: f, lecture: l }] as const)));
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -115,13 +115,14 @@ type Provider = (user: string, ms: number) => Promise<string>;
 /** The main voice. Thinking counts towards max_tokens, so the cap leaves room for it; low effort keeps it quick. */
 const claude = (apiKey: string): Provider => async (user, ms) => {
   const client = new Anthropic({ apiKey, maxRetries: 1 });
-  const r = await client.beta.messages.create({
-    model: process.env.ANTHROPIC_MODEL || 'claude-opus-5-6', max_tokens: 1500,
-    betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+  const r = await client.messages.create({
+    model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5', max_tokens: 1000,
     system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: user }],
     output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
   }, { signal: AbortSignal.timeout(ms) });
+  // Token counts only, never what anyone typed.
+  console.log(`${r.model} in ${r.usage.input_tokens} cached ${r.usage.cache_read_input_tokens ?? 0} written ${r.usage.cache_creation_input_tokens ?? 0} out ${r.usage.output_tokens}, call ${spend.n} today`);
   if (r.stop_reason !== 'end_turn') throw new Error(`stopped: ${r.stop_reason}`);
   return r.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
 };
