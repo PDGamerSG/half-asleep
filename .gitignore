@@ -5,3 +5,4 @@ dist
 .vercel
 *.blend1
 .DS_Store
+.worktrees
