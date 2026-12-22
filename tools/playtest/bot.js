@@ -1,6 +1,6 @@
 // Runs inside the page (?debug). Plays with the same keyboard, mouse and buttons a person uses.
 window.__bot = (opts = {}) => {
-  const { nights = ['Sleep', 'Reels', 'Reels', 'Sleep'], skill = 1, answers = {}, skipToExam = false } = opts;
+  const { nights = ['Sleep', 'Reels', 'Reels', 'Sleep'], skill = 1, answers = {}, skipToExam = false, stopAt = 0 } = opts;
   const log = { screens: [], asked: [], dreams: 0, fakes: 0, spotted: 0, thrown: 0, days: 0, ended: false };
   const held = new Set();
   const key = (code, down) => { if (down === held.has(code)) return; down ? held.add(code) : held.delete(code); dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code, bubbles: true })); };
@@ -14,15 +14,20 @@ window.__bot = (opts = {}) => {
     const h = window.__half, sim = h.sim(), race = h.game.race?.sim;
     if (race) {
       see('race'); if (skill < 0.2) return;
-      const me = race.racers[0], hit = (l, a, b) => race.course.props.find((o) => o.lane === l && o.at > me.z + a && o.at < me.z + b), o = hit(me.lane, 0, 9);
-      if (o) { const free = [me.lane - 1, me.lane + 1].filter((l) => l >= 0 && l < 3 && !hit(l, -1, 10)); if (free.length) tap(free[0] < me.lane ? 'ArrowLeft' : 'ArrowRight'); else if (o.at - me.z < 3) tap('Space'); wait = 1; }
+      const me = race.racers[0], X = [-1.8, 0, 1.8], near = race.course.props.filter((o) => o.at > me.z && o.at < me.z + 8);
+      const goal = X.filter((x) => !near.some((o) => X[o.lane] === x)).sort((a, b) => Math.abs(a - me.x) - Math.abs(b - me.x))[0] ?? me.x;
+      const off = Math.max(-0.3, Math.min(0.3, (goal - me.x) * 0.3)) - me.lean - me.leanV * 0.6;
+      key('ArrowLeft', off < -0.09); key('ArrowRight', off > 0.09);
+      if (me.down > 0) key('Space', !held.has('Space')); else if (me.bend >= 0.9) key('Space', false); else if (me.y <= 0) key('Space', true);
       return;
     }
+    for (const c of ['ArrowLeft', 'ArrowRight']) key(c, false);
     if (h.game.scene === 'dream') {
       see('dream level'); if (skill < 0.2) return;
       move(innerWidth / 2 + h.game.dream.doorBearing() * innerWidth * 0.42, innerHeight / 2); key('KeyW', true); return;
     }
     if (wait > 0) { wait--; return; }
+    if (stopAt && new RegExp(`Level ${stopAt} of 8`).test(document.querySelector('#ui').innerText)) { log.ended = true; log.text = `reached level ${stopAt}`; clearInterval(id); return; }
     if (button(/^Try again/)) { see('level clear'); (log.levels ??= []).push(document.querySelector('#ui .race-end')?.innerText.replace(/\s+/g, ' ').slice(0, 60)); for (const c of [...held]) key(c, false); button(/^Go /).click(); wait = 8; return; }
     const input = [...document.querySelectorAll('#ui input:not([type=range]):not([type=checkbox]), #ui textarea')].find((i) => visible(i));
     const next = button(/^(Next question|Put the pen down|Collect the result)/);

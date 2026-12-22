@@ -19,7 +19,7 @@ An open eye sees the classroom. A closed eye sees a dream. The screen splits dow
 - **W and O** balance your head, from Wednesday on. It wants the desk.
 - **Space** slaps you awake. Everyone hears it.
 - **Both eyes shut** and you are asleep: steer through the dream, catch three lost pages of your notes, and the door unlocks. Every page you catch repairs a line you missed.
-- **Thrown out?** You wash your face and race back down the corridor on a chair with wheels, against three other late students. The first two get in. Chai is a speed boost. **B** asks for the washroom pass before he throws you out.
+- **Thrown out?** You wash your face and race back down the corridor against three other late students, on one leg, because the other one is still asleep. Hold **Space** to bend your knee, let go to hop, and use the **arrow keys** to stay upright. The first two get in. Chai wakes the sleeping leg for two seconds. **B** asks for the washroom pass before he throws you out.
 - **Did you really wake up?** Sometimes the classroom you wake in is wrong. The professor has six fingers, or everybody is facing you. Click what is wrong, or sink deeper.
 - **He sees the eye on his side.** If he stands on your left, keep the left one open. (On Monday any open eye will do.)
 
@@ -28,15 +28,15 @@ An open eye sees the classroom. A closed eye sees a dream. The screen splits dow
 | Level | Day | You have to |
 |---|---|---|
 | 1. First lecture | Monday, physics | Stay awake. A short lesson, then your eyelids are your problem |
-| 2. Overslept | Tuesday, 7:58 AM | Race down the corridor to Room 8. The first two are on time |
+| 2. Overslept | Tuesday, 7:58 AM | Hop to Room 8 on one leg. The other is still asleep. The first two are on time |
 | 3. Warm room | Tuesday, history | Keep open the eye on his side of the room |
 | 4. Deep sleep | Tuesday night | Catch five lost notes and get out of the dream before the alarm |
 | 5. Front bench | Wednesday, biology | Hold your head up as well |
-| 6. Late again | Thursday, 7:59 AM | Beat faster chairs |
+| 6. Late again | Thursday, 7:59 AM | Beat faster hoppers |
 | 7. Lights off | Thursday, astronomy | Survive the dark with the projector on |
 | 8. Surprise exam | Friday | Read your own notes. It is an open book, and you wrote it |
 
-Each level gives up to three stars, and finishing one opens the next, even with no stars. "Unlock all levels" on the home page opens everything. If you are late in level 2 or 6, he is already watching you when the lecture starts.
+Every level is open from the start, and each gives up to three stars. If you are late in level 2 or 6, he is already watching you when the lecture starts.
 
 Between days you spend the night on your phone: sleep, reels or the assignment. Sleep makes your eyelids lighter and the race easier. Reels make you a better bluffer. The assignment gives you marks.
 

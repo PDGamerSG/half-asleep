@@ -25,11 +25,12 @@ const variants = new Map<number, THREE.BufferGeometry>();
 
 // One indexed, skinned draw per seat. Build each outfit once, then all copies
 // share vertex buffers and material, retaining independent bone transforms.
-function outfit(parts: Parts, variant: number) {
-  const cached = variants.get(variant);
+function outfit(parts: Parts, variant: number, standing: boolean) {
+  const key = standing ? variant + 100 : variant, cached = variants.get(key);
   if (cached) return cached;
   const [skin, cloth, accent, accessories] = wardrobe[variant];
-  const names = (common + accessories).split(' ');
+  // Standing students bring their own legs.
+  const names = (common + accessories).split(' ').filter((n) => !standing || n !== 'Jeans');
   const bindings = names.map<Binding>(name => {
     const hair = name === 'Plait' || name === 'Pony';
     let bone = headParts.has(name) || hair ? Link.Head : Link.Back;
@@ -46,12 +47,12 @@ function outfit(parts: Parts, variant: number) {
     return hair ? [name, bone, tint, Link.Hair, 0.92, 1.15] : [name, bone, tint];
   });
   const geometry = skinGeometry(parts, bindings);
-  variants.set(variant, geometry);
+  variants.set(key, geometry);
   return geometry;
 }
 
 let seatNumber = 0;
-export const createStudent: CreateStudent = variant => {
+export const createStudent: CreateStudent = (variant, standing = false) => {
   // Keep the benchmate unique even when a caller passes raw seat numbers.
   variant = Math.abs(Math.trunc(variant));
   if (variant) variant = 1 + (variant - 1) % (wardrobe.length - 1);
@@ -84,7 +85,7 @@ export const createStudent: CreateStudent = variant => {
   };
   const ready = loadModel('students').then(parts => {
     model.boundingBox = null;
-    model.geometry = outfit(parts, variant);
+    model.geometry = outfit(parts, variant, standing);
   }).catch(() => {
     const [skin, cloth] = wardrobe[variant];
     fallback(back, cloth, 0, 0.2, 0, 0.19, 0.26, 0.13);
@@ -93,7 +94,7 @@ export const createStudent: CreateStudent = variant => {
     for (const s of [-1, 1]) {
       fallback(eyes, 0x17111a, s * 0.054, 0, 0.016, 0.015, 0.018, 0.013);
       fallback(seat, cloth, s * 0.18, 0.82, 0.2, 0.068, 0.065, 0.16);
-      fallback(seat, 0x3d4b62, s * 0.1, 0.52, 0.17, 0.09, 0.08, 0.25);
+      if (!standing) fallback(seat, 0x3d4b62, s * 0.1, 0.52, 0.17, 0.09, 0.08, 0.25);
     }
   });
 
@@ -120,6 +121,11 @@ export const createStudent: CreateStudent = variant => {
       elbow.position.set(0.15 + 0.061 * jab + 0.042 * nap, 0.79 + 0.01 * jab, 0.38 + 0.049 * nap);
       elbow.rotation.y = -0.62 * jab;
       rest.position.set(-0.036 * nap, 0, 0.05 * nap);
+      if (standing) {
+        // Arms out, for balance. It does not help.
+        const flap = sin(time * 9 + phase) * 0.05 + (character.flail ?? 0) * sin(time * 24) * 0.12;
+        rest.position.set(-0.1, 0.13 + flap, -0.02); elbow.position.x += 0.1; elbow.position.y += 0.13 - flap; elbow.position.z -= 0.02;
+      }
       for (let i = 0; i < 2; i++) {
         const sleeve = sleeves[i], side = i * 2 - 1;
         sleeve.position.set(side * 0.1845, 0.4, 0).applyQuaternion(back.quaternion).add(back.position);

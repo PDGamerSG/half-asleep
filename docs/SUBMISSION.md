@@ -12,7 +12,7 @@
 | 8-22 | Night phone: Reels, Reels, Reels, Reels | "The problem starts the night before." |
 | 22-42 | Q and P, cramp, split screen, slap | "Each eye is a key. Close one and half of you is asleep." |
 | 42-50 | Full dream, lost notes, door | "Sleep, and you chase your own lost notes to find the way back." |
-| 50-58 | Thrown out, chair race, door closes | "Get thrown out, and you race back from the washroom." |
+| 50-58 | Thrown out, one-leg race, falls over, door closes | "Get thrown out, and you hop back on the one leg that is awake." |
 | 58-72 | Professor asks, bluff typed, verdict | "He asks what you missed. Claude marks your bluff." |
 | 72-84 | Friday exam from the scribbles | "Friday's exam is made of the parts you slept through." |
 | 84-90 | Slept eight hours, eyelids weigh nothing | "Or you could just go to bed." |

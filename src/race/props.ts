@@ -13,16 +13,6 @@ const G = {
   cup: new THREE.CylinderGeometry(0.2, 0.14, 0.36, 18), tea: new THREE.CircleGeometry(0.185, 18).rotateX(-Math.PI / 2), halo: new THREE.TorusGeometry(0.46, 0.03, 8, 32), post: new THREE.CylinderGeometry(0.035, 0.035, 0.32, 10),
 };
 
-export function chair(color: THREE.ColorRepresentation) {
-  const g = new THREE.Group(), seat = mat(color, 0.5);
-  add(g, box(0.52, 0.08, 0.5, 0.04), seat, 0, 0.4, 0.02); add(g, box(0.48, 0.46, 0.06, 0.03), seat, 0, 0.8, -0.24, -0.1);
-  add(g, box(0.5, 0.05, 0.3, 0.02), M.wood, 0, 0.72, 0.42); add(g, box(0.04, 0.34, 0.04), M.steel, 0.25, 0.56, 0.32);
-  add(g, G.post, M.steel, 0, 0.24, 0);
-  const wheels: THREE.Mesh[] = [];
-  for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2, x = Math.sin(a) * 0.3, z = Math.cos(a) * 0.3; add(g, box(0.05, 0.04, 0.32, 0.015), M.dark, x / 2, 0.12, z / 2, 0, a); wheels.push(add(g, G.wheel, M.dark, x, 0.056, z)); }
-  return { group: g, wheels };
-}
-
 export function prop(kind: PropKind): THREE.Group {
   const g = new THREE.Group();
   if (kind === 'wet') {

@@ -13,7 +13,7 @@ import { ContactShadows } from './contact';
 import { buildExam, gradeExam, pickEnding } from './exam';
 import { Input } from './input';
 import { CARDS, dreamStars, examStars, lectureStars, LEVELS, raceStars, type Level } from '../content/levels';
-import { finishLevel, loadBest, loadProgress, loadRaceBest, loadWeek, newWeek, openAll, saveBest, saveRaceBest, saveWeek, type WeekState } from './save';
+import { finishLevel, loadBest, loadStars, loadRaceBest, loadWeek, newWeek, saveBest, saveRaceBest, saveWeek, type WeekState } from './save';
 import { LectureSim, mulberry, type SimEvent } from './sim';
 
 const damp = (a: number, b: number, rate: number, dt: number) => a + (b - a) * (1 - Math.exp(-rate * dt));
@@ -108,7 +108,7 @@ export class Game {
     this.ai.warmUp();
     for (;;) {
       this.setTitle();
-      const save = loadWeek(), pick = await this.ui.title({ saveLevel: save?.level ?? null, best: loadBest(), raceBest: loadRaceBest()?.toFixed(1) ?? null, ...loadProgress(), unlock: openAll });
+      const save = loadWeek(), pick = await this.ui.title({ saveLevel: save?.level ?? null, best: loadBest(), raceBest: loadRaceBest()?.toFixed(1) ?? null, stars: loadStars() });
       this.audio.unlock();
       if (typeof pick !== 'number' || pick === save?.level) await this.week(pick !== 'start' && save ? save : newWeek());
       else await this.week({ ...newWeek(), level: pick, day: LEVELS[pick - 1]!.day }, true);
@@ -201,7 +201,7 @@ export class Game {
     await this.ui.dayCard(CARDS[level.n]!, level.n);
     const tired = w.nights[w.day - 1]!.includes('sleep') ? 0 : 0.6;
     for (let n = 0; ; n++) {
-      const r = await this.runRace(w.seed + level.n * 17 + n * 31, tired + (level.n > 2 ? 0.8 : 0)), stars = raceStars(r.place);
+      const r = await this.runRace(w.seed + level.n * 17 + n * 31, tired + (level.n > 2 ? 0.4 : -0.8)), stars = raceStars(r.place);
       this.scene = 'idle'; this.audio.play('doorOpen'); this.audio.stopVoice(); if (!r.won) this.audio.say('racelose', 'The door is closed.', 4);
       finishLevel(level.n, stars); w.late = !r.won;
       const NTH = ['', 'First', 'Second', 'Third', 'Last'][r.place];
@@ -241,12 +241,12 @@ export class Game {
     this.ui.toast(kicked ? 'GET OUT. Wash your face. First two back get in.' : 'Two minutes. First two back get in.', kicked ? 'bad' : 'info');
     await new Promise((r) => setTimeout(r, 3000));
     if (this.sim !== sim) return;
-    let r = await this.runRace(sim.cfg.seed + this.races * 31, (sim.cfg.day - 1) * 0.5);
+    let r = await this.runRace(sim.cfg.seed + this.races * 31, sim.cfg.day * 0.35 - 0.9);
     this.focusOn = false; this.focus = 0;
     while (!r.won) {
       this.scene = 'idle'; this.audio.say('racelose', 'The door is closed.', 4);
       if (await this.ui.raceEnd(r) === 'on') { this.scene = 'lecture'; this.lecturePromise?.('busted'); return; }
-      r = await this.runRace(sim.cfg.seed + ++this.races * 31, (sim.cfg.day - 1) * 0.5);
+      r = await this.runRace(sim.cfg.seed + ++this.races * 31, sim.cfg.day * 0.35 - 0.9);
     }
     this.scene = 'lecture'; this.e.flash = 1; this.input.clear(); sim.rejoin(); this.prof.setState('lecturing'); this.setAnomaly(null);
     this.audio.ambience('classroom', this.lecture.id); this.audio.play('doorOpen'); this.audio.say('racewin', 'You are back.', 5.6);

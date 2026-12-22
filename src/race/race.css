@@ -10,12 +10,16 @@
 .ha .dot { position: absolute; top: 50%; width: 1em; height: 1em; margin: -.5em 0 0 -.5em; border-radius: 50%; border: 2px solid var(--ink); background: #c2392c; }
 .ha .dot.d2 { background: #e0a12e; } .ha .dot.d3 { background: #6a4bd8; }
 .ha .dot.d0 { background: #2f6bff; width: 1.45em; height: 1.45em; margin: -.72em 0 0 -.72em; z-index: 1; }
-.ha .race-count { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font: 400 11em/1 var(--display); color: var(--red-loud); -webkit-text-stroke: .12em var(--paper); paint-order: stroke fill; }
+.ha .race-count { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); font: 400 9em/1 var(--display); color: var(--red-loud); -webkit-text-stroke: .12em var(--paper); paint-order: stroke fill; }
 .ha .race-msg { position: absolute; left: 50%; top: 21%; opacity: 0; font: 400 2.6em/1.1 var(--display); padding: .18em .5em .24em; background: var(--red-loud); color: #fff; white-space: nowrap; }
 .ha .race-msg.good { background: var(--pen); }
-.ha .race-keys { position: absolute; left: 50%; bottom: 1.2em; transform: translateX(-50%); display: flex; gap: 1.1em; align-items: center; background: var(--paper); padding: .55em 1em; font-weight: 700; white-space: nowrap; box-shadow: 0 .3em .8em rgb(10 20 20 / .3); }
-.ha .race-keys kbd { background: var(--paper-2); color: var(--ink); box-shadow: 0 2px 0 #b9ad86; font-size: .95em; margin-right: .35em; }
-@media (max-width: 700px) { .ha .race-bar { top: 6.6em; width: 82vw; } .ha .race-place b { font-size: 3.6em; } .ha .race-count { font-size: 7em; } .ha .race-msg { font-size: 1.7em; top: 27%; } .ha .race-keys { white-space: normal; width: 80vw; justify-content: center; text-align: center; } }
+.ha .race-keys { position: absolute; left: 50%; bottom: 1.2em; transform: translateX(-50%); display: grid; grid-template-columns: 9.5em 15em 9.5em; gap: .7em; font-weight: 700; white-space: nowrap; }
+.ha .race-key { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: .6em; background: var(--paper); padding: .6em .8em; box-shadow: 0 .3em .8em rgb(10 20 20 / .3); } .ha .race-key > * { position: relative; }
+.ha .race-key kbd { background: var(--paper-2); color: var(--ink); box-shadow: 0 2px 0 #b9ad86; font-size: 1.05em; }
+.ha .race-key .bend { position: absolute; inset: 0; background: #ffd36b; transform: scaleX(0); transform-origin: left; }
+.ha .race-key.want { background: var(--red-loud); color: #fff; animation: race-want .22s steps(2) infinite alternate; } @keyframes race-want { to { transform: translateY(-.22em); } }
+.ha .race-tip { position: absolute; left: 50%; top: 4.4em; transform: translateX(-50%) rotate(-.8deg); background: var(--paper); padding: .6em 1.3em .7em; display: grid; justify-items: center; text-align: center; font-weight: 700; box-shadow: 0 .3em 1em rgb(5 15 15 / .4); transition: opacity .3s; width: max-content; max-width: 92vw; } .ha .race-tip b { font: 400 1.7em/1.25 var(--display); } .ha .race-tip.gone { opacity: 0; }
+@media (max-width: 700px) { .ha .race-bar { top: 6.6em; width: 82vw; } .ha .race-tip { top: 10em; font-size: .85em; } .ha .race-place b { font-size: 3.6em; } .ha .race-count { font-size: 7em; } .ha .race-msg { font-size: 1.7em; top: 27%; } .ha .race-keys { width: 94vw; grid-template-columns: 1fr 1.4fr 1fr; white-space: normal; text-align: center; } .ha .race-key { flex-direction: column; gap: .2em; padding: .9em .3em; } }
 
 /* The coach: one instruction at a time, impossible to miss. */
 .ha .coach { position: absolute; left: 50%; top: 27%; transform: translateX(-50%) rotate(-1deg); max-width: min(90vw, 30em); text-align: center; font: 400 1.95em/1.15 var(--display); background: var(--paper); color: var(--ink); padding: .5em .9em .55em; box-shadow: 0 .3em 1em rgb(5 15 15 / .45); animation: ha-coach .28s cubic-bezier(.2, .9, .3, 1.2); z-index: 3; }

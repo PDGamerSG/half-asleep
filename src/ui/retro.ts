@@ -16,7 +16,6 @@ function pixels(rows: string[], colours: Record<string, string>, cls: string): H
   return c;
 }
 const MOON = ['....yyyyy...', '..yyyyww....', '.yyyyw......', '.yyyy.......', 'yyyyy.......', 'yyyyy.......', 'yyyyy.......', 'yoyyyy....y.', '.yoyyyyyyyy.', '.yooyyyyyyy.', '..yyoooyyy..', '....yyyyy...'];
-const LOCK = ['..yyyy..', '.y....y.', '.y....y.', 'yyyyyyyy', 'yyykkyyy', 'yyykkyyy', 'yyyyyyyy'];
 const Z = ['ppppp', '...pp', '..pp.', '.pp..', 'ppppp'];
 const CLOCK = ['.r..........r.', 'rrr.kkkkkk.rrr', '.rkkwwwwwwkkr.', '.kwwwwkwwwwwk.', 'kwwwwwkwwwwwwk', 'kwwwwwkwwwwwwk', 'kwwwwwkkkkwwwk', 'kwwwwwwwwwwwwk', 'kwwwwwwwwwwwwk', '.kwwwwwwwwwwk.', '.kkkwwwwwwkkk.', '.kk.kkkkkk.kk.'];
 
@@ -45,14 +44,14 @@ export function title(layer: Layer, info: Parameters<UI['title']>[0], openSettin
     const link = (label: string, act: () => void) => h('li', {}, h('button', { type: 'button', class: 'weblink', onclick: act }, label));
     const pic = (img: string, w: number, ht: number) => h('img', { src: `${import.meta.env.BASE_URL}home/${img}.jpg`, alt: '', width: w, height: ht });
     const tile = (l: (typeof LEVELS)[number]) => {
-      const shut = l.n > info.open, now = l.n === (info.saveLevel ?? 1), got = info.stars[l.n - 1] ?? 0;
-      return h('li', {}, h('button', { type: 'button', class: `level${shut ? ' shut' : ''}${now ? ' now' : ''}`, disabled: shut, 'aria-label': `Level ${l.n}, ${l.name}. ${shut ? 'Locked.' : l.goal}`, onclick: () => pick(l.n) },
-        pic(l.img, 480, 270), h('b', {}, String(l.n)), shut ? pixels(LOCK, { y: '#fff04a', k: '#1c1163' }, 'lock') : null, h('span', { class: 'level-name' }, l.name), h('small', {}, l.goal), shut ? h('span', { class: 'stars' }, 'LOCKED') : starRow(got)));
+      const now = l.n === (info.saveLevel ?? 1), got = info.stars[l.n - 1] ?? 0;
+      return h('li', {}, h('button', { type: 'button', class: `level${now ? ' now' : ''}`, 'aria-label': `Level ${l.n}, ${l.name}. ${l.goal}`, onclick: () => pick(l.n) },
+        pic(l.img, 480, 270), h('b', {}, String(l.n)), h('span', { class: 'level-name' }, l.name), h('small', {}, l.goal), starRow(got)));
     };
     const marquee = ['WELCOME 2 THE 8 AM LECTURE!!!', 'ATTENDANCE IS COMPULSORY', 'CONSCIOUSNESS IS OPTIONAL', 'NO RUNNING IN THE CORRIDOR', 'EXAM ON FRIDAY :('];
     const strip = () => h('span', {}, ...marquee.flatMap((m) => [h('i', {}, '★'), m]));
     const menu = h('nav', { class: 'panel side', 'aria-label': 'Main menu' }, h('h3', {}, 'MAIN MENU'),
-      h('ul', {}, info.saveLevel ? link('Start again', () => pick('start')) : null, link('What do I do?', () => void howTo(layer)), link('Settings', () => void openSettings()), info.open < 8 ? link('Unlock all levels', () => { info.unlock(); info.open = 8; map.replaceChildren(...LEVELS.map(tile)); }) : null),
+      h('ul', {}, info.saveLevel ? link('Start again', () => pick('start')) : null, link('What do I do?', () => void howTo(layer)), link('Settings', () => void openSettings())),
       h('div', { class: 'widget' }, pixels(CLOCK, { r: '#ff4f5e', k: '#2b2350', w: '#f6f7ff' }, 'clock'), h('p', {}, 'Hours slept'), h('p', { class: 'lcd' }, '0000002')),
       info.best || info.raceBest ? h('div', { class: 'widget' }, h('p', {}, 'Your records'), info.best ? h('p', { class: 'lcd' }, `EXAM ${info.best}`) : null, info.raceBest ? h('p', { class: 'lcd' }, `RACE ${info.raceBest}s`) : null) : null);
     const total = info.stars.reduce((n, x) => n + x, 0), saved = info.saveLevel ? LEVELS[info.saveLevel - 1]! : null;

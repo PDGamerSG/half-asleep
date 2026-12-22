@@ -22,15 +22,12 @@ const RACE = 'half-asleep.race';
 export function loadRaceBest(): number | null { try { const v = Number(localStorage.getItem(RACE)); return v > 5 ? v : null; } catch { return null; } }
 export function saveRaceBest(t: number): void { try { localStorage.setItem(RACE, t.toFixed(2)); } catch { /* private window */ } }
 
-/** Which levels are open, and the best stars on each. */
+/** The best stars on each level. Every level is open from the start. */
 const STARS = 'half-asleep:levels';
-export interface Progress { open: number; stars: number[] }
-export function loadProgress(): Progress {
-  try { const p = JSON.parse(localStorage.getItem(STARS) ?? 'null'); return Number.isInteger(p?.open) && Array.isArray(p.stars) ? { open: Math.min(8, Math.max(1, p.open)), stars: p.stars.map((x: unknown) => Number(x) || 0) } : { open: 1, stars: [] }; } catch { return { open: 1, stars: [] }; }
+export function loadStars(): number[] {
+  try { const p = JSON.parse(localStorage.getItem(STARS) ?? 'null'); return LEVELS.map((_, i) => Math.min(3, Math.max(0, Number(p?.stars?.[i]) || 0))); } catch { return LEVELS.map(() => 0); }
 }
-function keep(p: Progress) { try { localStorage.setItem(STARS, JSON.stringify(p)); } catch { /* private window */ } }
-export function finishLevel(n: number, stars: number): void {
-  const p = loadProgress(); for (let i = 0; i < 8; i++) p.stars[i] ??= 0;
-  p.stars[n - 1] = Math.max(p.stars[n - 1]!, stars); p.open = Math.min(8, Math.max(p.open, n + 1)); keep(p);
+export function finishLevel(n: number, got: number): void {
+  const stars = loadStars(); stars[n - 1] = Math.max(stars[n - 1]!, got);
+  try { localStorage.setItem(STARS, JSON.stringify({ stars })); } catch { /* private window */ }
 }
-export const openAll = (): void => keep({ ...loadProgress(), open: 8 });

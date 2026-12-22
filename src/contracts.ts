@@ -93,11 +93,14 @@ export interface Professor extends Character {
   hand: THREE.Object3D;
 }
 export interface Student extends Character {
+  /** Standing only: how hard the arms wave, 0 to 1. */
+  flail?: number;
   /** awake: small idles. nodding: head drops. asleep: face on the desk. nudge: elbow toward the player. staring: turned toward the camera, blank. */
   setMood(mood: 'awake' | 'nodding' | 'asleep' | 'nudge' | 'staring'): void;
 }
 export type CreateProfessor = () => Professor;
-export type CreateStudent = (variant: number) => Student;
+/** Standing students come without legs, so the race can give them its own. */
+export type CreateStudent = (variant: number, standing?: boolean) => Student;
 
 export interface DreamInput {
   /** -1..1 strafe and forward. */
@@ -208,7 +211,7 @@ export interface Settings { volume: number; captions: boolean; reducedMotion: bo
 
 export interface UI {
   /** Title over the live 3D scene. Resolves with what the player picked. */
-  title(info: { saveLevel: number | null; best: string | null; raceBest: string | null; open: number; stars: number[]; unlock(): void }): Promise<'start' | 'continue' | number>;
+  title(info: { saveLevel: number | null; best: string | null; raceBest: string | null; stars: number[] }): Promise<'start' | 'continue' | number>;
   howTo(): Promise<void>;
   /** Night before: fill four 2-hour blocks, 11 PM to 7 AM. */
   night(day: Day, dayName: string): Promise<NightResult>;

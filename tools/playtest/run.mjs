@@ -10,6 +10,7 @@ const scenarios = {
   offline: { opts: { skipToExam: true }, speed: 8, block: /huggingface|api\/professor|mediapipe|googleapis/ },
   asleep: { opts: { skill: 0, nights: ['Reels', 'Reels', 'Reels', 'Reels'] }, speed: 14 },
   // The second half of the week, so both halves can run side by side.
+  week1: { opts: { answers: right, skipToExam: false, stopAt: 5 }, speed: 8 },
   week2: { opts: { answers: right }, speed: 8, from: 5, day: 3 },
   asleep2: { opts: { skill: 0, nights: ['Reels', 'Reels', 'Reels', 'Reels'] }, speed: 14, from: 5, day: 3 },
   rested: { opts: { nights: ['Sleep', 'Sleep', 'Sleep', 'Sleep'], answers: right }, speed: 8 },
