@@ -148,7 +148,10 @@ export class LectureSim {
   /** Called by the engine when the player walks through the dream door. */
   throughDoor() {
     if (this.mode !== 'dream') return;
-    const fake = this.dreams >= 2 && (this.dreams === 2 || this.rng() < 0.45) && this.timeLeft > 8;
+    // Monday plays fair the first time. From Tuesday on, no door can be trusted.
+    const sure = this.cfg.day === 1 ? this.dreams === 2 : this.cfg.day === 2 && this.dreams === 1;
+    const never = this.cfg.day === 1 && this.dreams === 1;
+    const fake = !never && (sure || this.rng() < 0.45) && this.timeLeft > 8;
     if (fake) {
       this.mode = 'fakeWake'; this.fakeT = 0; this.openEyes();
       this.events.push({ type: 'fakeWake' });

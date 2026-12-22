@@ -21,7 +21,7 @@ export function gradeExam(answers: ExamAnswer[], assignmentBlocks: number): numb
 export function pickEnding(x: { examPct: number; sleepBlocks: number; thrownOut: number; bluffsWon: number }): { id: EndingId; grade: string } {
   const grade = x.examPct >= 90 ? 'A' : x.examPct >= 75 ? 'B' : x.examPct >= 60 ? 'C' : x.examPct >= 40 ? 'D' : 'F';
   if (x.thrownOut >= 3) return { id: 'dean', grade: 'F' };
-  if (x.sleepBlocks >= 15 && x.examPct >= 60) return { id: 'rested', grade };
+  if (x.sleepBlocks >= 15 && x.examPct >= 40) return { id: 'rested', grade };
   if (x.examPct >= 80) return { id: 'topper', grade };
   if (x.bluffsWon >= 3) return { id: 'larper', grade };
   return { id: x.examPct >= 40 ? 'scraped' : 'dean', grade };

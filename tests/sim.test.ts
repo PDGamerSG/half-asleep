@@ -59,6 +59,10 @@ describe('lecture balance', () => {
     for (let i = 0; i < 60 * 20; i++) { s.step(1 / 60, { ...idle, q: true, p: true }); if ((s.lid.L < 0.15) !== (s.lid.R < 0.15)) split += 1 / 60; }
     expect(split).toBeGreaterThan(4);
   });
+  it('always fakes the first wake-up on Tuesday', () => {
+    const s = new LectureSim({ day: 2, lecture: lectureForDay(2), night: night(1), seed: 8, mateHelps: true, tutorial: false });
+    s.mode = 'dream'; s.dreams = 1; s.throughDoor(); expect(s.mode).toBe('fakeWake');
+  });
   it('always gets its question in, even if you slept through the cue', () => {
     let asked = 0;
     for (let seed = 0; seed < 30; seed++) {

@@ -28,6 +28,7 @@ describe('friday exam', () => {
     expect(pickEnding({ ...base, examPct: 85 }).id).toBe('topper');
     expect(pickEnding({ ...base, bluffsWon: 4 }).id).toBe('larper');
     expect(pickEnding({ ...base, sleepBlocks: 18, examPct: 90 }).id).toBe('rested');
+    expect(pickEnding({ ...base, sleepBlocks: 18, examPct: 45 }).id).toBe('rested');
     expect(pickEnding({ ...base, thrownOut: 3, examPct: 100 }).id).toBe('dean');
     expect(pickEnding({ ...base, examPct: 10 }).id).toBe('dean');
   });

@@ -232,7 +232,7 @@ export class Game {
         this.dream.enter(this.lecture.id, clamp01(0.2 + sim.dreams * 0.22), ++this.dreamSeed); break;
       case 'fakeWake':
         a.setDrowsy(0.12); a.ambience('classroom', this.lecture.id); a.play('fakeWake'); a.play('gasp', 0.8); this.e.flash = 1; this.shake = 0.6;
-        this.setAnomaly(sim.dreams === 2 ? 'studentsFacingYou' : ANOMALIES[(this.dreamSeed + sim.dreams) % ANOMALIES.length]); this.input.clear();
+        this.setAnomaly(this.fakes === 0 ? 'studentsFacingYou' : ANOMALIES[(this.dreamSeed + sim.dreams) % ANOMALIES.length]); this.input.clear();
         if (this.fakes++ < 2) ui.toast('Your eyes stay open by themselves. Suspicious. Click what is wrong here.', 'info');
         this.dream.enter(this.lecture.id, clamp01(0.3 + sim.dreams * 0.2), ++this.dreamSeed); break;
       case 'sinkBack': a.setDrowsy(1); a.ambience('dream', this.lecture.id); this.setAnomaly(null); ui.toast('You never woke up.', 'bad'); break;
