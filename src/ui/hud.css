@@ -103,7 +103,8 @@
   .hud .time-tag { font-size: .86em; white-space: nowrap; }
   .hud .livepage { width: 17.5em; right: .8em; bottom: 19.8em; }
   .hud .caption { bottom: auto; top: 9.4em; font-size: 1.12em; }
-  .hud .off-note { font-size: 1.35em; top: 34%; }
+  .hud .off-note { font-size: 1.35em; top: 30%; }
+  .ha .toasts { top: 27%; }
 }
 /* Landscape phones */
 @media (max-height: 520px) {
