@@ -6,11 +6,11 @@ mkdirSync(out, { recursive: true });
 const bot = readFileSync(new URL('./bot.js', import.meta.url), 'utf8');
 const right = { 'feather': 'both land at the same time', 'default': 'I do not know but it is one sixth' };
 const scenarios = {
-  week: { opts: { answers: right }, speed: 3 },
-  offline: { opts: { skipToExam: true }, speed: 4, block: /huggingface|api\/professor|mediapipe|googleapis/ },
-  asleep: { opts: { skill: 0, nights: ['Reels', 'Reels', 'Reels', 'Reels'] }, speed: 4 },
-  rested: { opts: { nights: ['Sleep', 'Sleep', 'Sleep', 'Sleep'], answers: right }, speed: 4 },
-  phone: { opts: { skipToExam: true }, speed: 4, device: devices['iPhone 14'] },
+  week: { opts: { answers: right }, speed: 8 },
+  offline: { opts: { skipToExam: true }, speed: 8, block: /huggingface|api\/professor|mediapipe|googleapis/ },
+  asleep: { opts: { skill: 0, nights: ['Reels', 'Reels', 'Reels', 'Reels'] }, speed: 8 },
+  rested: { opts: { nights: ['Sleep', 'Sleep', 'Sleep', 'Sleep'], answers: right }, speed: 8 },
+  phone: { opts: { skipToExam: true }, speed: 8, device: devices['iPhone 14'] },
 };
 const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--mute-audio', '--ignore-gpu-blocklist'] });
 let failed = 0;

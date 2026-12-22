@@ -144,8 +144,8 @@ export class Game {
   }
 
   private async exam(w: WeekState) {
-    const night = await this.night(5, 'Friday');
-    w.nights[4] = night.blocks;
+    // Skipping ahead lands you in the exam room as you are.
+    if (w.nights.length >= 4) w.nights[4] = (await this.night(5, 'Friday')).blocks;
     this.audio.ambience('exam'); this.scene = 'exam'; this.lecture = EXAM_DAY; this.audio.play('bell');
     await this.ui.dayCard(EXAM_DAY);
     this.classroom.writeBoard('SURPRISE EXAM', ['No talking', 'No sleeping']);
@@ -407,7 +407,7 @@ export class Game {
     h.dreamDepth = s.dreamDepth; h.doorBearing = this.dream.doorBearing(); h.doorDistance = this.dream.doorDistance(); h.day = this.lecture.day;
     const first = this.lecture.day === 1;
     h.reveal.neck = !first || s.t > 11.5; h.reveal.slap ||= !first || s.sleep > 0.62 || s.t > 24; h.reveal.notes = !first || s.factIndex > 0 || s.t > 6;
-    this.ui.hud(h);
+    h.profX = s.prof.x; this.ui.hud(h);
   }
 
   /** Development hooks for automated playtests. Stripped from production by the caller. */

@@ -135,6 +135,8 @@ export interface HudState {
   lidL: number; lidR: number;          // 0 closed .. 1 open
   strainL: number; strainR: number;    // 0..1 finger cramp, 1 = cramped
   crampL: boolean; crampR: boolean;
+  /** Where he stands, so the hud can light the eye he sees. */
+  profX?: number;
   neck: number;                        // -1..1, beyond +-1 the head hits the desk
   sleepiness: number;                  // 0..1
   suspicion: number;                   // 0..1, 1 = thrown out
