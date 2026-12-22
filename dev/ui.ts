@@ -20,6 +20,8 @@ const items: ExamItem[] = allFacts().filter((_, i) => i % 4 === 1).map(({ fact, 
 
 let mode: HudState['mode'] = 'class';
 let raf = 0;
+let steps = false;
+let side: number | null = null;
 function runHud(still?: number): void {
   cancelAnimationFrame(raf);
   ui.showHud(true);
@@ -41,7 +43,8 @@ function runHud(still?: number): void {
       neck: Math.sin(t * 0.9) * 0.9, sleepiness: 0.5 + Math.sin(t * 0.3) * 0.45, suspicion: 0.5 - Math.cos(t * 0.35) * 0.45, slapReady: (t * 0.3) % 1.2,
       timeLeft: 54 - t, progress: (t % 54) / 54, profState: Math.sin(t * 0.35) > 0.5 ? 'staring' : 'lecturing', caption: lec.facts[k].line, heardNow: attention, notes, mode,
       dreamDepth: 0.4, doorBearing: Math.sin(t * 0.6) * 1.6, doorDistance: 31 - (t % 30), day: 1,
-    });
+      reveal: { neck: !steps || t > 3, slap: !steps || t > 6, notes: !steps || t > 1.5 }, ...(side === null ? {} : { profX: side }),
+    } as HudState);
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
@@ -56,14 +59,20 @@ const show: Record<string, () => unknown> = {
   hudFull: () => { mode = 'class'; runHud(5.5); },
   dream: () => { mode = 'dream'; runHud(); },
   fakeWake: () => { mode = 'fakeWake'; runHud(); },
+  monday: () => { steps = true; mode = 'class'; runHud(); },
+  left: () => { side = -2; mode = 'class'; runHud(5.5); },
+  toasts: () => { for (const [t, tone] of [['Your eyes stay open by themselves. Suspicious. Click what is wrong here.', 'info'], ['He can only see your LEFT eye. Open that one.', 'bad'], ['Elbow. You owe them.', 'good'], ['Forehead, meet desk.', 'bad']] as const) ui.toast(t, tone); },
   toast: () => { ui.toast('He is looking', 'bad'); ui.toast('Elbow received', 'good'); },
   dayCard: () => ui.dayCard(LECTURES[2]).then(log),
+  monCard: () => ui.dayCard(LECTURES[0]).then(log),
   night: () => ui.night(2, 'Tuesday').then(log),
   ask: () => ui.ask({ fact: LECTURES[0].facts[3], heard: 0.2, seconds: 20 }).then(log),
   correct: () => ui.verdict(verdicts.correct).then(log),
   bluff: () => ui.verdict(verdicts.bluff).then(log),
   caught: () => ui.verdict(verdicts.caught).then(log),
-  report: () => ui.report(rep).then(log),
+  report: () => ui.report(rep, true).then(log),
+  thursday: () => ui.report({ ...rep, day: 4, dayName: 'Thursday' }, false).then(log),
+  mondayNight: () => ui.report(rep, true).then(() => ui.night(2, 'Tuesday')).then(log),
   exam: () => ui.exam(items, async (_i, a) => verdicts[a.length > 14 ? 'correct' : a.length > 6 ? 'bluff' : 'caught'], [1, 2, 4].flatMap(notesFor)).then(log),
   pause: () => ui.pause().then(log),
 };

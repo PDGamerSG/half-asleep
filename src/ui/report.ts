@@ -1,6 +1,7 @@
 /** The day's notebook page, checked and returned. */
 import type { DayReport } from '../contracts';
 import { h } from './dom';
+import { copyText, faces, faceText } from './share';
 import { notesSvg } from './handwriting';
 import { button, type Layer } from './layer';
 
@@ -20,11 +21,15 @@ function remarks(r: DayReport): string[] {
   return out.slice(0, 3);
 }
 
-export function report(layer: Layer, r: DayReport): Promise<void> {
+export function report(layer: Layer, r: DayReport, canSkip: boolean, daily: boolean): Promise<'next' | 'exam'> {
   return new Promise((resolve) => {
     const stat = (k: string, v: string) => h('tr', {}, h('th', { scope: 'row' }, k), h('td', {}, v));
     const pct = Math.round(r.heardPct);
-    const next = button(r.day >= 4 ? 'Tomorrow: the exam' : 'Tomorrow', () => { void page.close(); resolve(); }, 'btn', 'Enter');
+    const leave = (to: 'next' | 'exam') => { void page.close(); resolve(to); };
+    const next = button(daily ? 'Done for today' : 'Tomorrow', () => leave('next'), 'btn', 'Enter');
+    const status = h('span', { class: 'copied', role: 'status' });
+    const copy = async () => { status.textContent = (await copyText(faceText(r, daily))) ? 'Copied.' : 'This browser said no.'; };
+    const face = h('div', { class: 'my-face' }, h('code', { 'aria-label': 'Your face, one per fact' }, faces(r.notes)), button('Copy my face', () => void copy(), 'btn plain'), status);
     const page = layer.open('report dim', `${r.dayName} report`, [
       h('div', { class: 'sheet report-sheet' },
         h('header', {}, h('h2', {}, r.lectureTitle), h('p', {}, r.survived ? `${r.dayName}. You stayed until the bell.` : `${r.dayName}. You did not stay until the bell.`),
@@ -34,7 +39,8 @@ export function report(layer: Layer, r: DayReport): Promise<void> {
           h('table', {}, h('tbody', {}, stat('Lecture heard', `${pct}%`), stat('Time spent in a dream', duration(r.dreamSeconds)), stat('Slaps, self-inflicted', String(r.slaps)),
             stat('Bluffs that worked', String(r.bluffs)), stat('Closest he got to throwing you out', `${Math.round(r.suspicionPeak * 100)}%`))),
           h('div', { class: 'remarks' }, h('h3', {}, 'Teacher\'s remarks'), ...remarks(r).map((t) => h('p', {}, t))),
-          next))], next);
+          face,
+          h('div', { class: 'actions' }, next, canSkip ? button('Skip to Friday\'s exam', () => leave('exam'), 'link') : null)))], next);
     next.focus();
   });
 }

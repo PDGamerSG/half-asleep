@@ -37,6 +37,9 @@
 .ha :focus-visible { outline: 3px solid var(--pen); outline-offset: 3px; box-shadow: 0 0 0 3px var(--paper), 0 0 0 7px var(--pen); }
 .ha .btn:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 7px var(--ink); }
 
+.ha .link { min-height: 2.75em; padding: .5em .4em; border: 0; background: none; cursor: pointer; font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .28em; }
+.ha .link:hover { color: var(--pen); }
+
 /* Paper */
 .ha .sheet { --rule: #d3d9ea; position: relative; background: var(--paper) var(--grain); box-shadow: 0 1px 0 #fffbe9 inset, 0 1.2em 2.6em rgb(5 15 15 / .45), 0 .2em .4em rgb(5 15 15 / .3); border-radius: 2px 3px 2px 4px; }
 .ha .sheet.ruled { background: linear-gradient(90deg, transparent 3.1em, var(--margin) 3.1em calc(3.1em + 1.5px), transparent calc(3.1em + 1.5px) calc(3.1em + 5px), var(--margin) calc(3.1em + 5px) calc(3.1em + 6.500px), transparent 0), repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px) var(--line)) 0 .5em, var(--grain), var(--paper); }
@@ -59,4 +62,3 @@
 @keyframes ha-stamp { from { transform: rotate(4deg) scale(2.6); opacity: 0; } 70% { transform: rotate(-7deg) scale(.94); opacity: 1; } }
 @keyframes ha-in { from { transform: translateY(1.6em) rotate(.6deg); opacity: 0; } }
 .ha.still *, .ha.still *::before { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
-.ha.still .toast { animation: none !important; }

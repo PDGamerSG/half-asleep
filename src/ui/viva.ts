@@ -36,10 +36,15 @@ export function ask(layer: Layer, q: QuestionPrompt): Promise<string> {
     guardInput(input);
     // Clicking anywhere keeps the answer line in focus.
     page.el.addEventListener('pointerdown', (e) => { if (!(e.target as HTMLElement).closest('button,input')) { e.preventDefault(); input.focus(); } });
-    bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: q.seconds * 1000, fill: 'forwards' });
-    const born = performance.now();
+    const shrink = bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: q.seconds * 1000, fill: 'forwards' });
+    // He waits if you look away: the clock only runs while this tab is visible.
+    let left = q.seconds, last = performance.now();
     const timer = window.setInterval(() => {
-      const left = q.seconds - (performance.now() - born) / 1000;
+      const now = performance.now();
+      if (document.hidden) { shrink.pause(); last = now; return; }
+      if (shrink.playState === 'paused') { last = now; shrink.play(); }
+      left -= (now - last) / 1000;
+      last = now;
       secs.textContent = String(Math.max(0, Math.ceil(left)));
       page.el.classList.toggle('hurry', left < 6);
       if (left <= 0) end('');

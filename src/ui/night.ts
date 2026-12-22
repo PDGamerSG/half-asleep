@@ -1,5 +1,5 @@
 /** 11 PM. Eight hours, one phone. The phone would like a word. */
-import type { NightChoice, NightResult } from '../contracts';
+import type { Day, DayReport, NightChoice, NightResult } from '../contracts';
 import { art, arrowNav, h, rng } from './dom';
 import { button, type Layer } from './layer';
 
@@ -33,7 +33,22 @@ const bedSvg = `<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice
 <path d="M-40 800Q300 700 640 800T1240 790T1660 780V1040H-40Z" fill="#6f2f2c"/><path d="M-40 800Q300 700 640 800T1240 790T1660 780V826Q1540 830 1240 838T640 848T-40 848Z" fill="#8d403a"/>
 <g fill="none" stroke="#c78a5a" stroke-width="7" opacity=".55"><path d="M-40 888Q300 788 640 888T1240 878T1660 868"/><path d="M-40 930Q300 830 640 930T1240 920T1660 910"/></g></svg>`;
 
-export function night(layer: Layer, dayName: string): Promise<NightResult> {
+/** The night remembers the day. */
+function lead(day: Day, last: DayReport | null): string {
+  if (day === 5) return 'The exam covers everything you wrote down. You have seen what you wrote down.';
+  if (!last) return 'Sleep is allowed. Nobody has ever picked it four times.';
+  const heard = `${Math.round(last.heardPct)}%`;
+  if (day === 2) {
+    return !last.survived ? 'Monday ended early, for you. You had slept two hours. Tonight you get to choose.'
+      : last.heardPct >= 70 ? `You heard ${heard} of Monday on two hours of sleep. Tonight you get to choose. Do not get cocky.`
+        : `You heard ${heard} of Monday on two hours of sleep. Tonight you get to choose. Think about Monday.`;
+  }
+  return !last.survived ? `${last.dayName} ended with you in the corridor. Sleep is allowed, you know.`
+    : last.heardPct >= 70 ? `You heard ${heard} of ${last.dayName}. The phone is very proud and would like to celebrate.`
+      : `You heard ${heard} of ${last.dayName}. Nobody has ever picked sleep four times.`;
+}
+
+export function night(layer: Layer, day: Day, dayName: string, last: DayReport | null): Promise<NightResult> {
   return new Promise((resolve) => {
     const picks: (NightChoice | null)[] = [null, null, null, null];
     const rand = rng(`${dayName}${Date.now()}`);
@@ -54,7 +69,7 @@ export function night(layer: Layer, dayName: string): Promise<NightResult> {
       h('div', { class: 'blocks' }, ...rows.map((r) => r.el))));
     const page = layer.open('night', 'The night before. Fill four two-hour blocks.', [art(bedSvg, 'bed'),
       h('div', { class: 'night-grid' }, phone, h('div', { class: 'night-side' }, h('h2', {}, 'Eight hours until the alarm'),
-        h('p', { class: 'night-lead' }, 'Sleep is allowed. Nobody has ever picked it four times.'), note, go))]);
+        h('p', { class: 'night-lead' }, lead(day, last)), note, go))]);
     arrowNav(phone);
     rows[0].options[0].focus();
 
@@ -69,7 +84,7 @@ export function night(layer: Layer, dayName: string): Promise<NightResult> {
       tally.replaceChildren(
         line('Sleep', `${sleep * 2} h`, sleep > 1 ? 'good' : 'bad'),
         line('Eyelids', !filled ? 'to be decided' : lids > 4 ? 'light as paper' : lids > 0 ? 'lighter' : lids > -3 ? 'heavy' : 'two wet mattresses', !filled ? '' : lids > 0 ? 'good' : 'bad'),
-        line('Charm when bluffing', reels ? `+${reels}` : 'normal', reels ? 'good' : ''),
+        line('Charm when bluffing', reels > 1 ? 'convincing' : reels ? 'nearly there' : 'normal', reels > 1 ? 'good' : ''),
         line('Exam marks', work ? `+${work * 2}` : 'no change', work ? 'good' : ''));
       go.disabled = filled < 4;
       go.querySelector('span')!.textContent = filled < 4 ? `${4 - filled} ${filled === 3 ? 'block' : 'blocks'} left to fill` : sleep === 4 ? 'Switch the phone off' : 'Put the phone face down';

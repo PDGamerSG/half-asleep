@@ -56,7 +56,7 @@ export function drawShareCard(e: EndingInfo): HTMLCanvasElement {
 
   g.fillStyle = '#1f3fd1'; g.strokeStyle = '#1f3fd1'; g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round';
   const lines = [
-    `Slept ${e.totalSleepBlocks * 2} hours in four nights`,
+    `Slept ${e.totalSleepBlocks * 2} hours all week`,
     `Dreamed ${Math.round(e.dreamSeconds)} seconds of class`,
     `Slapped myself ${e.slaps} times`,
     e.bluffsWon ? `Bluffed ${e.bluffsWon} ${e.bluffsWon === 1 ? 'time' : 'times'} and got away with it` : 'Never bluffed. Was never belie',
@@ -79,4 +79,4 @@ export function drawShareCard(e: EndingInfo): HTMLCanvasElement {
 }
 
 export const shareText = (e: EndingInfo): string =>
-  `HALF-ASLEEP: ${ENDINGS[e.id].title}, grade ${e.grade}, ${Math.round(e.examPct)}% in the exam.\n${ENDINGS[e.id].share}\n${e.totalSleepBlocks * 2} hours of sleep, ${e.slaps} slaps, ${e.bluffsWon} successful lies.\n${location.origin}`;
+  `HALF-ASLEEP: ${ENDINGS[e.id].title}, grade ${e.grade}, ${Math.round(e.examPct)}% in the exam.\n${ENDINGS[e.id].share}\n${e.totalSleepBlocks * 2} hours of sleep all week, ${e.slaps} slaps, ${e.bluffsWon} successful lies.\n${location.origin}`;

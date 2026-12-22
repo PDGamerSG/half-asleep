@@ -28,7 +28,7 @@ export function exam(layer: Layer, items: ExamItem[], judge: (item: ExamItem, an
     const page = layer.open('exam', 'Friday exam', [h('div', { class: 'exam-desk' },
       h('div', { class: 'sheet exam-book' }, h('p', { class: 'cover' }, 'Open book. This is the book.'), book),
       h('div', { class: 'sheet exam-paper' },
-        h('header', {}, h('h2', {}, 'End of week examination'), h('p', {}, `Answer all ${items.length} questions. ${MARKS_EACH} marks each. Spelling is forgiven. Sleeping is not.`), tally),
+        h('header', {}, h('h2', {}, 'Surprise examination'), h('p', {}, `Answer all ${items.length} questions. ${MARKS_EACH} marks each. Spelling is forgiven. Sleeping is not.`), tally),
         desk))]);
 
     const total = () => answers.reduce((n, a) => n + Math.round(a.judgement.score * MARKS_EACH), 0);
