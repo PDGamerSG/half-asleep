@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>UI bench</title>
+    <style>
+      body { margin: 0; background: #1b2420; }
+      /* Stand-in for the live scene: dream on the left, classroom on the right. */
+      #scene { position: fixed; inset: 0; background: linear-gradient(90deg, #6a4bd8 0, #ff9e7a 49.8%, #17302f 49.8% 50.2%, #eadfbe 50.2%); }
+      #scene::after { content: ''; position: absolute; inset: 48% 0 0 50.2%; background: linear-gradient(#6f9482 0 45%, #8a5632 45%); }
+      #bench { position: fixed; left: 0; top: 50%; z-index: 50; display: grid; gap: 2px; transform: translateY(-50%); font: 12px system-ui; }
+      #bench button { font: inherit; text-align: left; }
+    </style>
+  </head>
+  <body>
+    <div id="scene"></div>
+    <div id="ui"></div>
+    <nav id="bench"></nav>
+    <script type="module" src="./ui.ts"></script>
+  </body>
+</html>

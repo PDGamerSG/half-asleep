@@ -1,0 +1,62 @@
+/* Stationery. Colours are inks and papers, not themes. */
+.ha {
+  --paper: #f6f0dc; --paper-2: #ebe2c5; --rule: #b4c1ea; --margin: #e58d86;
+  --ink: #17302f; --pen: #1f3fd1; --pen-dark: #132a92; --red: #c2211c; --red-loud: #e0312b;
+  --board: #21463a; --shadow: #17302f; --sun: #ffd08a; --teak: #8a5632; --violet: #6a4bd8; --peach: #ff9e7a;
+  --tape: #ecdcae;
+  --display: 'Bagel Fat One', sans-serif; --hand-font: Kalam, 'Familjen Grotesk Variable', cursive; --sans: 'Familjen Grotesk Variable', system-ui, sans-serif;
+  --line: 2em;
+  position: fixed; inset: 0; overflow: hidden; pointer-events: none;
+  font: 500 clamp(14px, .5vw + .9vh, 23px)/1.4 var(--sans); color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+.ha *, .ha *::before, .ha *::after { box-sizing: border-box; }
+:where(.ha) :is(h1, h2, h3, p, ul, ol, table, blockquote) { margin: 0; padding: 0; }
+:where(.ha) :is(ul, ol) { list-style: none; }
+.ha [hidden] { display: none !important; }
+.ha .art, .ha .art svg { display: block; }
+.ha button, .ha input { font: inherit; color: inherit; }
+:where(.ha) h2 { font: 400 2.1em/1.05 var(--display); text-wrap: balance; }
+:where(.ha) h3 { font-size: 1.05em; font-weight: 700; line-height: 1.25; }
+:where(.ha) p { text-wrap: pretty; }
+
+/* Buttons are labels cut from card, thick enough to press. */
+.ha .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .7em; min-height: 2.75em; padding: .5em 1.15em;
+  border: 0; border-radius: 3px 5px 4px 6px; background: var(--pen); color: #fff; font-weight: 700; cursor: pointer;
+  box-shadow: 0 .26em 0 var(--pen-dark), 0 .5em .7em rgb(10 20 20 / .3); transition: transform .08s, box-shadow .08s, background .12s;
+}
+.ha .btn:hover { background: #2a4ce4; }
+.ha .btn:active { transform: translateY(.2em); box-shadow: 0 .06em 0 var(--pen-dark); }
+.ha .btn[disabled] { background: #c9c2aa; color: #4b4a3d; box-shadow: 0 .26em 0 #9c957c; cursor: default; }
+.ha .btn.plain { background: var(--paper-2); color: var(--ink); box-shadow: 0 .26em 0 #b9ad86; }
+.ha .btn.plain:hover { background: #fff8e0; }
+.ha kbd { font: 700 .72em/1 var(--sans); padding: .38em .55em .42em; border-radius: 4px; background: rgb(255 255 255 / .2); }
+.ha .plain kbd { background: rgb(23 48 47 / .13); }
+.ha :focus { outline: 0; }
+.ha :focus-visible { outline: 3px solid var(--pen); outline-offset: 3px; box-shadow: 0 0 0 3px var(--paper), 0 0 0 7px var(--pen); }
+.ha .btn:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 7px var(--ink); }
+
+/* Paper */
+.ha .sheet { --rule: #d3d9ea; position: relative; background: var(--paper) var(--grain); box-shadow: 0 1px 0 #fffbe9 inset, 0 1.2em 2.6em rgb(5 15 15 / .45), 0 .2em .4em rgb(5 15 15 / .3); border-radius: 2px 3px 2px 4px; }
+.ha .sheet.ruled { background: linear-gradient(90deg, transparent 3.1em, var(--margin) 3.1em calc(3.1em + 1.5px), transparent calc(3.1em + 1.5px) calc(3.1em + 5px), var(--margin) calc(3.1em + 5px) calc(3.1em + 6.500px), transparent 0), repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px) var(--line)) 0 .5em, var(--grain), var(--paper); }
+.ha .tape { display: inline-block; padding: .12em .8em .16em; background: var(--tape); color: var(--ink); font: 700 1em/1.35 var(--hand-font); clip-path: polygon(0 0, 2% 18%, 0 34%, 2% 52%, 0 70%, 2% 86%, 0 100%, 100% 100%, 98% 84%, 100% 66%, 98% 48%, 100% 30%, 98% 14%, 100% 0); }
+.ha .hand { font-family: var(--hand-font); color: var(--pen); }
+.ha .notes { display: block; width: 100%; overflow: hidden; }
+.ha .rules path { stroke: var(--rule); stroke-width: 1; }
+.ha .ink { font-family: var(--hand-font); font-size: var(--hand, 17.5px); fill: var(--pen); }
+.ha .ink path { fill: none; stroke: var(--pen); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ha .pen-mark svg { overflow: visible; }
+.ha .pen-mark path, .ha .ring path { fill: none; stroke: var(--red-loud); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 400; animation: ha-draw .5s .1s cubic-bezier(.5, 0, .2, 1) backwards; }
+.ha .ring { position: relative; display: grid; place-content: center; justify-items: center; color: var(--red); font-family: var(--hand-font); width: 11em; height: 8.4em; line-height: 1.1; }
+.ha .ring .art, .ha .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ha .ring path { stroke-width: 5; stroke-dasharray: 1; vector-effect: none; animation: ha-ring .9s .2s cubic-bezier(.4, 0, .2, 1) backwards; }
+.ha .ring b { font: 400 3.6em/1 var(--display); }
+.ha .ring span { font-weight: 700; }
+.ha .stamp { font: 400 3em/1 var(--display); color: var(--red-loud); border: .11em solid; border-radius: .12em; padding: .16em .34em .2em; mix-blend-mode: multiply; transform: rotate(-7deg); outline: .035em solid; outline-offset: .06em; animation: ha-stamp .32s cubic-bezier(.3, 0, .3, 1) backwards; }
+@keyframes ha-draw { from { stroke-dashoffset: 400; } }
+@keyframes ha-ring { from { stroke-dashoffset: 1; } }
+@keyframes ha-stamp { from { transform: rotate(4deg) scale(2.6); opacity: 0; } 70% { transform: rotate(-7deg) scale(.94); opacity: 1; } }
+@keyframes ha-in { from { transform: translateY(1.6em) rotate(.6deg); opacity: 0; } }
+.ha.still *, .ha.still *::before { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+.ha.still .toast { animation: none !important; }
