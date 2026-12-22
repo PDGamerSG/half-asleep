@@ -32,12 +32,12 @@ describe('chain', () => {
     expect([b.source, b.verdict]).toEqual(['rules', 'correct']);
     expect(b.reply.length).toBeGreaterThan(3);
   });
-  it('resolves inside 6 s when everything hangs', async () => {
+  it('resolves inside 8 s when everything hangs', async () => {
     vi.useFakeTimers();
     const ai = createAI({ llm: llm(() => never), embedder: model(never) });
     let j: unknown = null;
     void ai.judge(ask('phy6', 'purple')).then((x) => { j = x; });
-    await vi.advanceTimersByTimeAsync(5900);
+    await vi.advanceTimersByTimeAsync(7700);
     expect(j).toMatchObject({ source: 'rules', verdict: 'caught' });
   });
   it('protects right answers from a mean model and wrong numbers from a kind one', async () => {

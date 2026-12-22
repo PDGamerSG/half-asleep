@@ -226,16 +226,16 @@ export class Game {
 
   /** The first lesson, one thing at a time. The lecture waits until your hands understand. */
   private async teach(sim: LectureSim) {
-    const until = async (ok: () => boolean, holdFor: number, max = 15000) => {
+    const until = async (ok: () => boolean, holdFor: number, max = 9000) => {
       let held = 0, waited = 0;
-      while (held < holdFor && waited < max && this.sim === sim) { await new Promise((r) => setTimeout(r, 50)); if (this.frozen) continue; waited += 50 * this.speed; held = ok() ? held + 50 * this.speed : 0; }
+      while (held < holdFor && waited < max && this.sim === sim) { await new Promise((r) => setTimeout(r, 50)); if (this.frozen) continue; waited += 50 * this.speed; if (ok()) held += 50 * this.speed; }
     };
     sim.hold = true; sim.lid.L = sim.lid.R = 0.3;
     const l = () => sim.lid.L > 0.6, r = () => sim.lid.R > 0.6, both = this.webcamOn ? 'Open both eyes.' : TOUCH ? 'Hold both eye buttons.' : 'Hold [Q] and [P] together.';
     this.audio.say('coach', 'Hold your eyes open. Yes. With your hands.', 3.4);
     this.ui.coach(both, 'They are your eyelids. This is your life now.'); await until(() => l() && r(), 700);
     this.audio.play('correct', 0.7);
-    this.ui.coach(this.webcamOn ? 'Now close one eye.' : TOUCH ? 'Let go of one.' : 'Now let go of one key.', 'That half of you starts dreaming. The other half stays in class.'); await until(() => l() !== r(), 1300);
+    this.ui.coach(this.webcamOn ? 'Now close one eye.' : TOUCH ? 'Let go of one.' : 'Now let go of one key.', 'That half of you starts dreaming. The other half stays in class.'); await until(() => l() !== r(), 1000);
     this.audio.play('correct', 0.7);
     this.ui.coach('One open eye is enough today.', 'Swap eyes before your finger cramps. A resting eye makes you less sleepy.'); await until(() => l() || r(), 3200);
     if (this.sim !== sim) return;
