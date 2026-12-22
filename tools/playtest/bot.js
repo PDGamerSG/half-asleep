@@ -23,7 +23,7 @@ window.__bot = (opts = {}) => {
       input.value = a; input.dispatchEvent(new Event('input', { bubbles: true })); wait = 6;
       button(/^(Answer|Hand it in)/)?.click(); return;
     }
-    if (button(/^Switch the phone off/)) { see('night'); button(/^Switch the phone off/).click(); wait = 8; return; }
+    if (button(/^(Switch the phone|Put the phone)/)) { see('night'); button(/^(Switch the phone|Put the phone)/).click(); wait = 8; return; }
     const rows = [...document.querySelectorAll('#ui .block')].filter((r) => r.offsetParent);
     const empty = rows.findIndex((r) => !r.querySelector('[aria-pressed=true]'));
     if (empty >= 0) { [...rows[empty].querySelectorAll('button')].find((b) => b.innerText.trim() === nights[empty])?.click(); wait = 2; return; }
