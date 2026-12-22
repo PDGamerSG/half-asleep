@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DATASET } from '../dev/ai.dataset';
-import { BANK, createReplies, quote } from '../src/ai/replies';
+import { BANK, createReplies, isFlattery, quote } from '../src/ai/replies';
 import { judgeRules, looksInjected } from '../src/ai/rules';
 import { bluffPower, embeddingScore, guard, verdictFor, type Similarity } from '../src/ai/score';
 import { parse } from '../src/ai/text';
@@ -112,10 +112,14 @@ describe('replies', () => {
     expect(createReplies(() => 0)(ask('purple', { lies: ['gravity is a rumour'] }))).toContain('gravity is a rumour');
     expect(createReplies(() => 0)(ask('Gravity is a rumour!', { lies: ['gravity is a rumour'] }))).toContain('already this week');
   });
+  it('knows flattery from a sentence with sir in it', () => {
+    for (const a of ['you are the best professor sir', 'great lecture sir', 'I love your voice']) expect(isFlattery(a), a).toBe(true);
+    for (const a of ['held up by the respect of smaller satellites, sir', 'the great king, sir', 'you are falling']) expect(isFlattery(a), a).toBe(false);
+  });
   it('never repeats swearing, markup or links back', () => {
     expect(quote('this is bullshit')).toBe('');
     expect(quote('see http://x.y')).toBe('');
     expect(quote('<b>hi</b> "there"')).not.toMatch(/[<>"]/);
-    expect(quote('word '.repeat(60)).length).toBeLessThanOrEqual(68);
+    expect(quote('word '.repeat(60)).length).toBeLessThanOrEqual(94);
   });
 });

@@ -181,12 +181,12 @@ export const BANK: Record<ReplyKind, string[]> = {
 };
 
 const SWEAR = /\b(f+u+c*k\w*|f\*+\w*|shit\w*|bullshit|bitch\w*|bastard\w*|ass+hole\w*|arse\w*|damn\w*|crap\w*|wtf|stfu|dick\w*|piss\w*|bloody|bc|mc|bhenchod|behenchod|madarchod|chutiya\w*|gaand\w*|saala|kutta|kamina)\b/i;
-const FLATTER = /\b(best|great(est)?|amazing|brilliant|favou?rite|wonderful|handsome|beautiful|genius|love|respect|legend|excellent|awesome)\b.{0,30}\b(sir|prof(essor)?|teacher|lecture|class|you|explanation|jacket|voice)\b|\b(sir|prof(essor)?|teacher|you(r)?)\b.{0,30}\b(best|great(est)?|amazing|brilliant|favou?rite|wonderful|handsome|beautiful|genius|legend|awesome|excellent)\b|\bi (love|adore|respect) (you|your|this)\b/i;
+const FLATTER = /\b(best|greatest|amazing|brilliant|favou?rite|wonderful|handsome|genius|excellent|awesome|great)\s+(\w+\s+)?(sir|prof(essor)?|teacher|lecture|explanation)\b|\b(sir|prof(essor)?|teacher|lecture|you)\b,?\s+(is|are|was|were|look|looks)\s+(\w+\s+){0,2}(best|great(est)?|amazing|brilliant|wonderful|handsome|beautiful|a genius|a legend|awesome|excellent)\b|\bi (really )?(love|adore|respect|admire) (you|your)\b/i;
 export const isSwearing = (s: string) => SWEAR.test(s);
 export const isFlattery = (s: string) => FLATTER.test(s);
 
 /** The player's words, made safe and short enough to be said back to them. Empty when they should not be repeated. */
-export function quote(text: string, max = 64): string {
+export function quote(text: string, max = 90): string {
   const s = text.normalize('NFKC').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]+/g, ' ').replace(/["“”<>{}`*_#\\[\]]/g, '').replace(/\s+/g, ' ').trim().replace(/[.!?,;:\s]+$/, '');
   if (!s || isSwearing(s) || /https?:|www\./i.test(s)) return '';
   if (s.length <= max) return s;
@@ -215,7 +215,8 @@ export function createReplies(random: () => number = Math.random) {
     if (!fresh.length) { usable.forEach((l) => seen.delete(l)); fresh = usable; }
     const line = fresh[Math.min(fresh.length - 1, Math.floor(random() * fresh.length))]!;
     seen.add(line);
-    return line.replace(/\{(\w+)\}/g, (_, k: string) => vars[k]!).replace(/([.?!])"\./g, '$1"').replace(/\.\.\.\./g, '...');
+    const text = line.startsWith('"{you}') ? line.replace('{you}', vars.you![0]!.toUpperCase() + vars.you!.slice(1)) : line;
+    return text.replace(/\{(\w+)\}/g, (_, k: string) => vars[k]!).replace(/([.?!])"\./g, '$1"').replace(/\.\.\.\./g, '...');
   }
 
   function pick(q: ReplyInput): ReplyKind[] {

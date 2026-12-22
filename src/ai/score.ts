@@ -26,17 +26,19 @@ export const clamp = (x: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x)
 export const guard = (score: number, r: RuleResult) => clamp(score, r.floor, Math.max(r.cap, r.floor));
 
 const HEDGE = /\b(maybe|perhaps|probably|not sure|i think|i guess|might|possibly|um+|uh+|kind of|sort of|or something)\b/gi;
-const SWAGGER = /\b(obviously|clearly|of course|technically|famously|as you said|as you know|everyone knows|scientists?|research|studies|according to|because|therefore|actually|precisely|exactly|historically|sir|professor|depends|basically)\b/gi;
+const SWAGGER = /\b(obviously|clearly|of course|technically|famously|as you said|as you know|everyone knows|scientists?|research|studies|according to|because|therefore|actually|precisely|exactly|historically|sir|professor|depend\w*|basically)\b/gi;
 
 /** 0..1: does a wrong answer sound like somebody who was awake? */
 export function bluffPower(answer: string, r: RuleResult, sim: Similarity | null): number {
   const words = r.parsed.words.length;
   if (r.cap === 0 || r.kind === 'copied' || words < 3) return 0;
   const topic = sim ? clamp((Math.max(sim.topic, sim.answer) - 0.2) / 0.35) : clamp(r.score * 2.5 + (r.parsed.tokens.length >= 4 ? 0.2 : 0));
-  const length = clamp((words - 2) / 8) * (words > 45 ? 0.4 : 1);
+  const length = clamp((words - 3) / 7) * (words > 45 ? 0.4 : 1);
   const swagger = clamp((answer.match(SWAGGER)?.length ?? 0) / 2);
   const hedges = clamp((answer.match(HEDGE)?.length ?? 0) / 2);
-  return clamp(0.45 * topic + 0.35 * length + 0.3 * swagger - 0.35 * hedges);
+  // A plain wrong number or a reversed fact is a mistake, not a bluff. It needs real decoration to pass.
+  const plain = r.kind === 'number' || r.kind === 'opposite' || r.kind === 'shotgun' ? 0.2 : 0;
+  return clamp(0.4 * topic + 0.35 * length + 0.3 * swagger - 0.35 * hedges - plain);
 }
 export const BLUFF_AT = { class: 0.45, exam: 0.55 };
 
