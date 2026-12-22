@@ -160,7 +160,8 @@ export function createAudio(): AudioEngine {
       graph?.setVolume(volume);
     },
     play(s: Sfx, gain = 1) {
-      if (!ctx || !graph || ctx.state !== 'running' || !SFX[s]) return;
+      // A hidden tab is suspended: drop effects there instead of queueing a burst for later.
+      if (!ctx || !graph || document.hidden || !SFX[s]) return;
       const g = ctx.createGain();
       g.gain.value = SFX_GAIN[s] * Math.min(2, Math.max(0, gain));
       g.connect(ROOM_SFX.has(s) ? graph.room : graph.sfx);

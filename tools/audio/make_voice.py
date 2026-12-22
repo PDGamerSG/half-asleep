@@ -2,7 +2,7 @@
 
 Usage (in a virtual environment outside the repo: `uv pip install kokoro soundfile`, plus ffmpeg):
   python make_voice.py sample <outdir>   # the same line in several voices, with measurements
-  python make_voice.py all <outdir>      # every line as <id>.mp3 plus manifest.json
+  python make_voice.py all <outdir> [id...]  # every line (or just these) as <id>.mp3 plus manifest.json
 """
 import json, re, subprocess, sys, tempfile
 from pathlib import Path
@@ -27,14 +27,14 @@ SLOW, FAST = 0.80, 1.12
 LINES = {
     'phy1': 'Gravity pulls everything down, at nine point eight metres per second squared. || Including your head, I see.',
     'phy2': 'Without air, a feather and a hammer land together. || An astronaut tested this, on the Moon.',
-    'phy3': 'Weight is a force. | Mass is not. | Your mass is the same on the Moon. | Your weight is one sixth.',
+    'phy3': 'Weight is a force, mass is not. || Your mass is the same on the Moon. | Your weight, is one sixth.',
     'phy4': 'A falling body, with air pushing back, stops speeding up. || We call this, terminal velocity.',
     'phy5': 'Orbit is only falling, | and missing the ground. || The space station is falling, right now.',
     'phy6': 'Galileo rolled balls down ramps, || because falling was too quick for his clocks.',
     'his1': 'In thirteen twenty five, {TUGHLAQ} became Sultan of {DELHI}. | He had many ideas. || That was the problem.',
     'his2': 'He moved his capital from {DELHI} to {DAULATABAD}, over a thousand kilometres away. || Then, he moved it back.',
     'his3': 'He made coins of brass and copper, and said they were worth silver. || So people made their own, at home.',
-    'his4': 'The traveller {BATTUTA} worked for him as a judge, || and was afraid of him, every day.',
+    'his4': 'The traveller, {BATTUTA}, worked for him as a judge, || and was afraid of him, every day.',
     'his5': 'He raised taxes on the {DOAB}, during a famine. || Farmers burned their crops, and left.',
     'his6': 'When he died, one historian wrote that the king was free of his people, || and the people, of their king.',
     'bio1': 'Today, sleep. || A chemical called {ADENOSINE} builds up all day, | and it makes you sleepy.',
@@ -42,18 +42,18 @@ LINES = {
     'bio3': 'Dolphins sleep with one half of the brain at a time, | and one eye open. || Do not get ideas.',
     'bio4': 'You dream most in a stage called {REM} sleep. | Your eyes move, but your body is switched off.',
     'bio5': 'While you sleep, your brain replays the day, and files it as memory. || Studying all night, skips this step.',
-    'bio6': 'People your age need eight hours, or so. || I can see that nobody in this room has met this number.',
-    'ast1': 'Lights off, please. | Sunlight takes about eight minutes to reach us. || It is older than your last nap.',
+    'bio6': 'People your age need, eight hours, or so. || I can see that nobody in this room has met this number.',
+    'ast1': 'Lights, off, please. || Sunlight takes about eight minutes to reach us. || It is older than your last nap.',
     'ast2': 'A day on Venus is longer than its year. || It turns very slowly, | like some of you.',
     'ast3': 'A neutron star is so dense, | that one teaspoon would weigh about a billion tonnes.',
     'ast4': 'Space is silent, because sound needs something to travel through. || Lucky space.',
     'ast5': 'The atoms in your bones were made inside stars that exploded. || You are what they left behind.',
     'ast6': 'In about five billion years, the Sun will become a red giant. || You may still have no attendance.',
-    'attention': 'You. || Third bench. | Stand up.',
+    'attention': 'You! || Third bench. Stand up.',
     'caught': 'Were you sleeping, | in my class?',
     'out': 'Get out.',
     'good': '{HM}. || Acceptable.',
-    'start1': 'Good morning. | Phones away. | Eyes open.',
+    'start1': 'Good morning. Phones away. Eyes open.',
     'start2': "It is eight o'clock. || I am also not happy about it.",
     'dream1': 'Why, | are your desks floating?',
     'dream2': 'This will be in the exam. || All of this, will be in the exam.',
@@ -65,11 +65,11 @@ SAY = {
     'TUGHLAQ': 'mʊhˈʌməd bɪn tˈʊɡlək',
     'DELHI': 'dˈɛli',
     'DAULATABAD': 'dˌWlətəbˈɑːd',
-    'BATTUTA': 'ˈɪbən bətˈuːtə',
+    'BATTUTA': 'ˈɪbən bəʈˈuːʈɑː',
     'DOAB': 'dQˈɑːb',
     'ADENOSINE': 'ədˈɛnəsiːn',
-    'HM': 'hˈʌm',
-    'REM': 'ˈɑː, ˈiː, ˈɛm',
+    'HM': 'hˈəmm',
+    'REM': 'ˈɑːɹ ˈiː ˈɛm',
 }
 
 g2p = EspeakFallback(british=True)
@@ -160,6 +160,7 @@ def master(a, path: Path):
 
 
 def main():
+    torch.set_num_threads(4)
     mode, out = sys.argv[1], Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
     model = KModel(repo_id=REPO).eval()
@@ -179,8 +180,11 @@ def main():
                           f'rms {np.sqrt((a * a).mean()):.3f}')
         return
     pack = load(VOICE)
-    manifest, misses = {}, []
+    index, misses = out / 'manifest.json', []
+    manifest = json.loads(index.read_text())['durations'] if index.exists() else {}
     for key, text in LINES.items():
+        if len(sys.argv) > 3 and key not in sys.argv[3:]:
+            continue
         limit = (MAX_TOTAL - TAIL) * AGE
         speed = SLOW
         a = speak(model, pack, text, speed, True)
@@ -192,7 +196,7 @@ def main():
         if dur > MAX_TOTAL - TAIL + 0.1:
             misses.append(key)
         print(f'{key:10} speed {speed:.2f} {dur:5.2f}s f0 {f0(a)[0] * AGE:.0f}', flush=True)
-    (out / 'manifest.json').write_text(json.dumps(
+    index.write_text(json.dumps(
         {'voice': VOICE, 'model': 'hexgrad/Kokoro-82M', 'licence': 'Apache-2.0', 'durations': manifest}, indent=1) + '\n')
     print('over budget:', misses or 'none')
 
