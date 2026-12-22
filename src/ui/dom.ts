@@ -87,7 +87,7 @@ export function paperGrain(): string {
 }
 
 /* ---------- Keys ---------- */
-const GAME_KEYS = new Set(['KeyQ', 'KeyW', 'KeyO', 'KeyP', 'Space']);
+export const GAME_KEYS = new Set(['KeyQ', 'KeyW', 'KeyO', 'KeyP', 'Space']);
 /** Physical keys down right now, tracked globally so inputs can ignore a key that was held before they opened. */
 export const held = new Set<string>();
 addEventListener('keydown', (e) => held.add(e.code), true);

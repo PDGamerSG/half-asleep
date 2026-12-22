@@ -76,7 +76,7 @@
 .night .bed, .night .bed svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .night-grid { position: relative; display: grid; grid-template-columns: auto minmax(0, 22em); gap: 4em; align-items: center; }
 .phone { width: 24em; padding: .7em; border-radius: 2.5em; background: #0c0f16; box-shadow: 0 0 0 .14em #3a4154, 0 2em 3em rgb(5 8 20 / .7), 0 0 9em 1em rgb(120 160 255 / .32); transform: rotate(-2.2deg); animation: ha-in .5s cubic-bezier(.2, .9, .3, 1) backwards; }
-.ph-screen { position: relative; border-radius: 1.9em; overflow: hidden; background: radial-gradient(circle at 87% 19%, #ffd08a 0 1.1em, transparent 1.15em), linear-gradient(#2b3f7d 0 36%, #233468 36% 58%, #1b2850 58%); padding: 1em 1em 1.3em; min-height: 43em; display: grid; align-content: start; justify-items: center; }
+.ph-screen { position: relative; border-radius: 1.9em; overflow: hidden; background: linear-gradient(#2b3f7d 0 36%, #233468 36% 58%, #1b2850 58%); padding: 1em 1em 1.3em; min-height: 43em; display: grid; align-content: start; justify-items: center; }
 .ph-bar { width: 100%; display: flex; justify-content: space-between; font-size: .85em; padding: 0 .8em; }
 .ph-date { margin-top: 1.5em; font-weight: 600; }
 .ph-clock { font: 600 5.6em/1 var(--sans); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
@@ -147,7 +147,7 @@
 .report-sheet { width: min(66em, 100%); padding: 2em 2.4em 2.2em; display: grid; grid-template-columns: 1.15fr 1fr; gap: 1.4em 2.8em; }
 .report-sheet header { grid-column: 1 / -1; display: grid; gap: .35em; padding-right: 6em; border-bottom: 2.5px solid var(--ink); padding-bottom: .8em; }
 .report-notes { position: relative; border-left: 1.5px solid var(--margin); }
-.score { position: absolute; right: 1em; top: .35em; color: var(--red); font: 400 2.6em/1 var(--display); display: grid; justify-items: center; transform: rotate(-7deg); padding: .1em .2em; }
+.score { position: absolute; right: 1.1em; top: .4em; color: var(--red); font: 400 2.05em/1 var(--display); display: grid; justify-items: center; transform: rotate(-7deg); padding: .1em .2em; }
 .score b { font-weight: 400; border-bottom: .09em solid; padding: 0 .2em .08em; }
 .score span { padding-top: .1em; }
 .report-side { display: grid; gap: 1.5em; align-content: start; justify-items: start; }
@@ -269,7 +269,7 @@
   .doc h2 { font-size: 2.1em; } .letter h2 { font-size: 1.3em; }
   .award .seal { right: -.3em; bottom: -1.2em; width: 4.6em; } .award table { margin-bottom: 1.6em; }
   .merit { padding-top: 2.4em; }
-  .letter .stamp { position: static; justify-self: end; font-size: 1.6em; margin-top: -2.4em; }
+  .letter .stamp { position: static; justify-self: end; align-self: start; font-size: 1.6em; margin-top: -2.4em; }
   .leaf-lecture { font-size: 1.7em; }
   .exam-paper header p { font-size: .93em; } .question h3 { font-size: 1.3em; }
 }

@@ -1,6 +1,6 @@
 /** Opens and closes full-screen pages: focus, keyboard scope and exit animation in one place. */
 import type { Settings } from '../contracts';
-import { h, wait } from './dom';
+import { GAME_KEYS, h, wait } from './dom';
 
 export interface Page { el: HTMLElement; close(): Promise<void> }
 
@@ -18,8 +18,9 @@ export class Layer {
     const el = h('section', { class: `screen ${name}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': label, tabindex: '-1' }, ...content);
     this.root.append(el);
     (focus ?? el.querySelector<HTMLElement>('[data-focus]') ?? el).focus({ preventScroll: true });
-    // Tab stays inside the page.
+    // Tab stays inside the page, and game keys never reach the game behind it.
     el.addEventListener('keydown', (e) => {
+      if (GAME_KEYS.has(e.code)) e.stopPropagation();
       if (e.key !== 'Tab') return;
       const items = [...el.querySelectorAll<HTMLElement>('button,input,[href],[tabindex="0"]')].filter((n) => n.offsetParent && !n.hasAttribute('disabled'));
       const edge = e.shiftKey ? items[0] : items[items.length - 1];
@@ -53,6 +54,7 @@ export function dismissed(el: HTMLElement, afterMs: number, guardMs = 450): Prom
     const onKey = (e: KeyboardEvent) => {
       if (!['Enter', ' ', 'Escape'].includes(e.key)) return;
       e.preventDefault();
+      e.stopPropagation();
       if (!e.repeat && performance.now() - born > guardMs) done();
     };
     const timer = setTimeout(done, afterMs);

@@ -82,7 +82,8 @@
 .hud.touch .key-space { width: 100%; min-width: 12em; height: 3.7em; }
 /* Asleep on a phone: one big key to walk with, dragging looks around. */
 .hud.touch[data-mode='dream'] .keys { opacity: 1; }
-.hud.touch[data-mode='dream'] .keys > :not(.neck), .hud.touch[data-mode='dream'] :is(.neck-art, .neck .tape, .key-o) { visibility: hidden; }
+.hud.touch[data-mode='dream'] .keys > :not(.neck), .hud.touch[data-mode='dream'] :is(.neck-art, .neck .tape) { visibility: hidden; }
+.hud.touch[data-mode='dream'] .key-o { display: none; }
 .hud.touch[data-mode='dream'] .key-w::after { content: 'Walk'; position: absolute; left: 0; right: 0; top: -1.7em; text-align: center; font-weight: 700; background: var(--paper); }
 .hud.touch .dream-cue { bottom: 17em; }
 .hud.touch .keys { left: 0; right: 0; transform: none; padding: 0 max(.8em, env(safe-area-inset-right)) 0 max(.8em, env(safe-area-inset-left)); grid-template-columns: 1fr auto 1fr; column-gap: .5em; }
@@ -115,5 +116,5 @@
   .hud.touch .key-space { height: 2.6em; }
   .hud.touch .keys .tape { display: none; }
   .hud.touch .key-space .cap b { font-size: .86em; }
-  .hud.touch .dream-cue { bottom: 1em; }
+  .hud.touch .dream-cue { bottom: auto; top: 1em; }
 }

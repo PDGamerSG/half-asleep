@@ -11,7 +11,7 @@ export function title(layer: Layer, info: Parameters<UI['title']>[0], openSettin
   return new Promise((resolve) => {
     const mark = createWordmark(layer.still);
     const pick = (choice: TitlePick) => {
-      removeEventListener('keydown', onKey);
+      removeEventListener('keydown', onKey, true);
       void page.close().then(mark.stop);
       resolve(choice);
     };
@@ -40,7 +40,7 @@ export function title(layer: Layer, info: Parameters<UI['title']>[0], openSettin
       e.preventDefault();
       (resume ?? start).click();
     };
-    addEventListener('keydown', onKey);
+    addEventListener('keydown', onKey, true);
   });
 }
 
