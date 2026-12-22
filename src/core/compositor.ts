@@ -101,7 +101,7 @@ void main(){
   float m = smoothstep(seam - width, seam + width, uv.x);
   vec3 col = mix(L, R, m);
   float line = exp(-pow((uv.x - seam) / 0.007, 2.0)) * abs(dreamL - dreamR);
-  col += line * vec3(1.0, 0.80, 0.52) * (0.28 + 0.25 * noise(vec2(uv.y * 24.0, time * 1.4)));
+  col += line * vec3(1.0, 0.80, 0.52) * (0.10 + 0.16 * noise(vec2(uv.y * 24.0, time * 1.4)));
   gl_FragColor = vec4(col, 1.0);
 }`;
 

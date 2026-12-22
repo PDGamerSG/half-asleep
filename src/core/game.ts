@@ -40,6 +40,8 @@ export class Game {
   private mateState: 'awake' | 'asleep' | 'saved' | 'ignored' = 'awake';
   private mateNudge = 0;
   private lecturePromise: ((why: 'bell' | 'busted' | 'quit' | 'retry') => void) | null = null;
+  /** 0..1 dread zoom: when he calls on you, the room narrows to him. */
+  private focus = 0; private focusOn = false;
   private hitStop = 0; private muffle = 0; private saidNeck = false; private saidDoor = false;
   private lies: string[] = [];
   private charm = 0;
@@ -191,7 +193,7 @@ export class Game {
     this.saidNeck = lec.day !== 1 || this.webcamOn;
     if (lec.day === 1) this.ui.toast('Hold Q and P. Those are your eyelids.', 'info');
     const why = await new Promise<'bell' | 'busted' | 'quit' | 'retry'>((res) => { this.lecturePromise = res; });
-    this.lecturePromise = null; this.ui.showHud(false); this.audio.stopVoice(); this.setAnomaly(null); this.audio.setDrowsy(0);
+    this.lecturePromise = null; this.focusOn = false; this.ui.showHud(false); this.audio.stopVoice(); this.setAnomaly(null); this.audio.setDrowsy(0);
     if (why === 'quit') { this.sim = null; return null; }
     if (why === 'retry') { this.sim = null; return this.playLecture(lec, night, seed, mateHelps); }
     const heard = lec.facts.map((f) => sim.notes.find((n) => n.factId === f.id) ?? { factId: f.id, text: f.note, heard: 0, done: true });
@@ -231,7 +233,7 @@ export class Game {
         this.setAnomaly(sim.dreams === 2 ? 'studentsFacingYou' : ANOMALIES[(this.dreamSeed + sim.dreams) % ANOMALIES.length]); this.input.clear();
         this.dream.enter(this.lecture.id, clamp01(0.3 + sim.dreams * 0.2), ++this.dreamSeed); break;
       case 'sinkBack': a.setDrowsy(1); a.ambience('dream', this.lecture.id); this.setAnomaly(null); ui.toast('You never woke up.', 'bad'); break;
-      case 'busted': this.frozen = true; a.stopVoice(); a.say('out', 'Get out.', 1.5); a.play('caught'); this.prof.setState('angry'); ui.toast('GET OUT. Space: pretend that never happened.', 'bad'); this.offerRetry(); break;
+      case 'busted': this.frozen = true; this.focusOn = true; a.stopVoice(); a.say('out', 'Get out.', 1.5); a.play('caught'); this.prof.setState('angry'); ui.toast('GET OUT. Space: pretend that never happened.', 'bad'); this.offerRetry(); break;
       case 'bell': this.frozen = true; a.play('bell'); ui.toast('The bell. You lived.', 'good'); setTimeout(() => this.lecturePromise?.('bell'), 1700); break;
     }
   }
@@ -246,7 +248,7 @@ export class Game {
 
   private async question(fact: Lecture['facts'][number], heard: number) {
     const sim = this.sim; if (!sim) return;
-    this.frozen = true; this.prof.setState('asking'); this.audio.stopVoice();
+    this.frozen = true; this.focusOn = true; this.prof.setState('asking'); this.audio.stopVoice();
     this.audio.say('attention', 'You. Third bench. Stand up.', 2.4); this.audio.play('gasp');
     const answer = await this.ui.ask({ fact, heard, seconds: 20 });
     this.ui.toast('He is considering this.', 'info'); this.audio.play('chalk', 0.4);
@@ -258,7 +260,7 @@ export class Game {
     if (j.verdict === 'bluff' || j.verdict === 'caught') { if (answer.trim()) this.lies.push(`${fact.question} "${answer.trim().slice(0, 90)}"`); if (this.lies.length > 6) this.lies.shift(); }
     if (j.verdict === 'caught') { this.prof.setState('angry'); this.audio.say('caught', 'Were you sleeping in my class?', 2.4); this.audio.play('laugh', 0.5); }
     else { this.audio.play('correct'); this.audio.say('good', 'Hm. Acceptable.', 1.6); }
-    await this.ui.verdict(j);
+    await this.ui.verdict(j); this.focusOn = false;
     if (this.sim !== sim) return;
     this.input.clear(); this.frozen = false; sim.applyJudgement(j); this.prof.setState(sim.prof.state);
   }
@@ -358,8 +360,19 @@ export class Game {
     const sh = this.shake * reduced;
     cam.position.set(neck * 0.16 + Math.sin(t * 0.43) * 0.008, 1.22 - Math.abs(neck) * 0.09 - nod * 0.4 + Math.sin(t * 1.3) * 0.004, (front ? -3.4 : 0) + Math.sin(sh * 20) * 0.02 * sh);
     cam.rotation.set(this.pitch + this.lookY + Math.sin(t * 61) * 0.02 * sh, -this.lookX, -neck * 0.5 * (reduced < 1 ? 0.6 : 1) + Math.sin(t * 47) * 0.045 * sh, 'YXZ');
-    cam.updateMatrixWorld();
     const profX = sim ? sim.prof.x : Math.sin(t * 0.16) * 1.1 + 1.5;
+    this.focus = damp(this.focus, this.focusOn ? 1 : 0, this.focusOn ? 2.6 : 5, dt);
+    if (this.focus > 0.002) {
+      const f = this.focus * this.focus * (3 - 2 * this.focus), wide = cam.aspect > 1;
+      const base = wide ? 62 : 78, near = front ? 0.35 : 1;
+      cam.position.z -= 1.5 * f * near; cam.position.y += 0.16 * f;
+      // Aim left of him so he owns the right side of the frame and the slate gets the left.
+      const dx = profX - cam.position.x, dz = -5.4 - cam.position.z;
+      const yaw = Math.atan2(-dx, -dz) + (wide ? 0.27 : 0) * near;
+      cam.rotation.y += (yaw - cam.rotation.y) * f; cam.rotation.x += (Math.atan2(1.46 - cam.position.y, Math.hypot(dx, dz)) - (wide ? 0.05 : 0.2) - cam.rotation.x) * f; cam.rotation.z *= 1 - f;
+      cam.fov = base - (front ? 6 : 24) * f; cam.updateProjectionMatrix();
+    }
+    cam.updateMatrixWorld();
     const st: ProfState = sim ? sim.prof.state : this.scene === 'exam' ? 'staring' : Math.sin(t * 0.21) > 0.55 ? 'writing' : 'lecturing';
     if (!sim) this.prof.setState(st);
     this.prof.group.position.set(profX, 0, -5.4); this.shadows.set(0, profX, 0, -5.4, 0.95, 0.7);
