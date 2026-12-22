@@ -1,0 +1,83 @@
+/** The whole interface. The engine talks to it only through the `UI` contract. */
+import '@fontsource/bagel-fat-one/latin.css';
+import '@fontsource/kalam/latin-400.css';
+import '@fontsource/kalam/latin-700.css';
+import '@fontsource-variable/familjen-grotesk';
+import './tokens.css';
+import './hud.css';
+import './screens.css';
+import type { CreateUI, Settings } from '../contracts';
+import { h, paperGrain, wait } from './dom';
+import { ending } from './ending';
+import { exam } from './exam';
+import { resetMetrics } from './handwriting';
+import { Hud } from './hud';
+import { Layer } from './layer';
+import { night } from './night';
+import { report } from './report';
+import { dayCard, howTo, pause, settingsPage, title } from './screens';
+import { ask, verdict } from './viva';
+
+const STORE = 'half-asleep.settings';
+
+function loadSettings(): Settings {
+  const fresh: Settings = { volume: 0.8, captions: true, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, webcam: false };
+  try {
+    // The webcam always starts off: switching it on should be a choice, every time.
+    return { ...fresh, ...(JSON.parse(localStorage.getItem(STORE) ?? '{}') as Partial<Settings>), webcam: false };
+  } catch { return fresh; }
+}
+
+export const createUI: CreateUI = (root) => {
+  root.classList.add('ha');
+  document.documentElement.style.setProperty('--grain', paperGrain());
+  const settings = loadSettings();
+  const listeners: ((s: Settings) => void)[] = [];
+  const hud = new Hud();
+  const toasts = h('div', { class: 'toasts', 'aria-live': 'polite' });
+  root.append(hud.el, toasts);
+  const layer = new Layer(root, settings);
+
+  const applySettings = () => {
+    root.classList.toggle('still', layer.still);
+    hud.still = layer.still;
+    hud.captions = settings.captions;
+  };
+  const changed = () => {
+    applySettings();
+    try { localStorage.setItem(STORE, JSON.stringify(settings)); } catch { /* private window */ }
+    for (const cb of listeners) cb(settings);
+  };
+  applySettings();
+  for (const type of ['keydown', 'keyup', 'blur'] as const) addEventListener(type, () => hud.pressKeys());
+
+  // Letter shapes are measured, so pages wait briefly for the fonts.
+  const fonts = Promise.race([
+    Promise.all([document.fonts.load("40px 'Bagel Fat One'", 'HALF'), document.fonts.load('20px Kalam', 'abc'), document.fonts.load('700 20px Kalam', 'abc'), document.fonts.load("20px 'Familjen Grotesk Variable'", 'abc')]).then(resetMetrics),
+    wait(2500),
+  ]).catch(() => undefined);
+
+  return {
+    settings,
+    onSettings: (cb) => { listeners.push(cb); },
+    onTouchKey: (cb) => hud.onTouch(cb),
+    title: async (info) => { await fonts; return title(layer, info, () => settingsPage(layer, changed)); },
+    howTo: () => howTo(layer),
+    night: async (_day, dayName) => { await fonts; return night(layer, dayName); },
+    dayCard: (lecture) => dayCard(layer, lecture),
+    showHud: (on) => hud.show(on),
+    hud: (state) => hud.update(state),
+    ask: (q) => ask(layer, q),
+    verdict: (j) => verdict(layer, j),
+    report: async (r) => { await fonts; return report(layer, r); },
+    exam: async (items, judge, notes) => { await fonts; return exam(layer, items, judge, notes); },
+    ending: async (e) => { await fonts; return ending(layer, e); },
+    pause: () => pause(layer, changed),
+    toast(text, tone = 'info') {
+      const el = h('p', { class: `toast ${tone}` }, text);
+      toasts.append(el);
+      while (toasts.childElementCount > 2) toasts.firstElementChild?.remove();
+      setTimeout(() => el.remove(), 1900);
+    },
+  };
+};
