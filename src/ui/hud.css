@@ -77,7 +77,7 @@
 .dream-cue .cue-text { background: var(--paper); padding: .3em 1.1em .45em; display: grid; box-shadow: 0 .3em .8em rgb(20 10 50 / .35); transform: rotate(-.7deg); }
 .dream-cue b { font: 400 1.3em/1.3 var(--display); font-variant-numeric: tabular-nums; }
 
-.hud .off-note { position: absolute; left: 50%; top: 27%; transform: translateX(-50%) rotate(-2deg); white-space: nowrap; font: 400 1.7em/1.2 var(--hand-font); color: #fffbe9; text-shadow: 0 0 .5em #10211f, 0 0 .2em #10211f, 0 1px 2px #10211f; opacity: 0; }
+.hud .off-note { position: absolute; left: 50%; bottom: 13.5em; transform: translateX(-50%) rotate(-2deg); white-space: nowrap; font: 400 1.7em/1.2 var(--hand-font); color: #fffbe9; text-shadow: 0 0 .5em #10211f, 0 0 .2em #10211f, 0 1px 2px #10211f; opacity: 0; }
 .hud.is-off .off-note { opacity: .86; transition: opacity 2.5s; }
 
 .ha .toasts { position: absolute; left: 0; right: 0; top: 7.6em; display: grid; justify-items: center; gap: .55em; z-index: 1; }

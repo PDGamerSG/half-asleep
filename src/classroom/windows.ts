@@ -78,7 +78,7 @@ function fish(root:T.Group,i:number) {
   b.add(new T.SphereGeometry(1,16,8).scale(.032,.115,.18),fin,0,.20,-.06,0,.42)
   const m=b.build(root)
   m.visible=false
-  m.scale.setScalar([1.57,1.11,.93][i])
+  m.scale.setScalar([2.3,1.7,1.5][i])
   return m
 }
 
@@ -128,7 +128,9 @@ export function courtyard(root:T.Group) {
     drape.opacity=wrong ? 1-dark*.65 : 1
     t.value=time*(1+warm)
     close.value=dark
-    outside.color.setScalar(1.47*(1-dark*.995))
+    // Morning glare hides everything out there, so the wrong window is deep water instead.
+    if(wrong) outside.color.setRGB(.05,.34+.03*Math.sin(time*1.3),.5)
+    else outside.color.setScalar(1.47*(1-dark*.995))
     for(let i=0;i<shoal.length;i++) {
       const m=shoal[i]
       m.visible=wrong

@@ -29,7 +29,7 @@ export const createClassroom:CreateClassroom = () => {
     (i===0 ? [1.23,2.4,3.56] : [1.36,2.66]).map(x=>seat(x*s,z))))
   let anomaly: AnomalyId|null = null
   const bounds = {
-    clockBackwards: new T.Box3(new T.Vector3(-.6,clockY-.5,clockZ-.32), new T.Vector3(.6,clockY+.5,clockZ+.38)),
+    clockBackwards: new T.Box3(new T.Vector3(-.85,clockY-.6,clockZ-.32), new T.Vector3(.85,clockY+.6,clockZ+.38)),
     fanUpsideDown: new T.Box3(new T.Vector3(-1.6,0,-5.76),new T.Vector3(.74,1.05,-3.6)),
     boardMirrored: new T.Box3(new T.Vector3(-3,.75,-6.8),new T.Vector3(3,2.72,-6.34)),
     fishOutside: new T.Box3(new T.Vector3(-7,.5,-6.6),new T.Vector3(-4.55,3.25,2.6))
@@ -76,7 +76,7 @@ export const createClassroom:CreateClassroom = () => {
       lighting.set(dark,cold)
       updateContacts(frame.profX,anomaly==='fanUpsideDown',front)
       updateDesk?.(time,front,cold,tint)
-      updateAir(time,warm,dark,cold)
+      updateAir(time,warm,dark,anomaly==='fishOutside' ? 1.12 : cold)
       updateWindows(time,dark,anomaly==='fishOutside',warm)
       board.update(dt,time,anomaly==='boardMirrored',dark)
       updateFixtures(dt,time,frame.progress,anomaly==='clockBackwards',anomaly==='fanUpsideDown',warm,dark,front)

@@ -274,7 +274,7 @@ export class Game {
   }
   private hitAnomaly() {
     if (!this.anomaly) return false;
-    if (this.anomaly === 'sixFingers') { this.tmp.setFromMatrixPosition(this.prof.hand.matrixWorld); return this.ray.ray.distanceToPoint(this.tmp) < 0.42; }
+    if (this.anomaly === 'sixFingers') { this.tmp.setFromMatrixPosition(this.prof.hand.matrixWorld); return this.ray.ray.distanceToPoint(this.tmp) < 0.7; }
     if (this.anomaly === 'studentsFacingYou') return this.students.some((s) => { this.tmp.copy(s.group.position); this.tmp.y = 1.05; return this.ray.ray.distanceToPoint(this.tmp) < 0.4; });
     return this.classroom.hitAnomaly(this.ray);
   }

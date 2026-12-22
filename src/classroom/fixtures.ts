@@ -66,7 +66,7 @@ export function fixtures(root:T.Group) {
   let backwards=0
   return (dt:number,time:number,progress:number,reverse:boolean,floor:boolean,warm:number,dark:number,front:boolean)=>{
     face.material.color.setRGB(1-dark*.92,1-dark*.84,1-dark*.62)
-    backwards = reverse ? backwards+dt*5 : 0
+    backwards = reverse ? backwards+dt*26 : 0
     const minutes = progress*50-backwards
     hour.rotation.z=-(8+minutes/60)*TAU/12
     minute.rotation.z=-minutes*TAU/60
