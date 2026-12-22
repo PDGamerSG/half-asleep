@@ -1,3 +1,4 @@
+import { desk } from './desk'
 import * as T from 'three'
 import type { AnomalyId, CreateClassroom } from '../contracts'
 import { architecture, clockY, clockZ, release, rows } from './model'
@@ -16,6 +17,7 @@ export const createClassroom:CreateClassroom = () => {
   const room = architecture(root)
   const board = blackboard(root)
   const updateFixtures = fixtures(root)
+  const updateDesk=desk(root)
   const seats = rows.flatMap((z,i)=>[-1,1].flatMap(s=>
     (i===0 ? [1.23,2.4,3.56] : [1.36,2.66]).map(x=>seat(x*s,z))))
   let anomaly: AnomalyId|null = null
@@ -51,6 +53,7 @@ export const createClassroom:CreateClassroom = () => {
       sun.intensity=(2.45+warm*.5-cold*1.6)*(1-dark*.92)
       sky.intensity=1.55+cold*.74-dark*.89
       sky.color.setRGB(.57-dark*.48,.78-dark*.54,.89)
+      updateDesk(time,frame.twist==='frontBench',cold,tint)
       board.update(dt,time,anomaly==='boardMirrored',dark)
       updateFixtures(dt,time,frame.progress,anomaly==='clockBackwards',anomaly==='fanUpsideDown',warm,dark)
     },

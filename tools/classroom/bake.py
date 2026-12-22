@@ -159,7 +159,7 @@ for row,z in enumerate([-3.4,-2.28,-1.16,0,1.16,2.32]):
             pipe(p,.043,z-.16,.055,.052,.97)
             pipe(p,.393,z,.048,.048,.4)
             for y in [.76,.902]:
-                pipe(p,y,z+.236,.037,.037,.022,'bb8e62')
+                pipe(p,y,z+.233,.025,.025,.018,'b68f66')
 
 # Shelf pack sorted rectangular islands; min 3 texels on skinny parts.
 def pack(scale):
@@ -223,14 +223,14 @@ def light(kind,position,direction,energy,color,spread):
     if kind=='SUN': lamp.angle=spread
     else: lamp.shape='DISK';lamp.size=spread
 
-light('SUN',(-8,-4,4),(1,.58,-.305),15,(1,.59,.247),.027)
+light('SUN',(-8,-4,4),(1,.58,-.305),21,(1,.57,.20),.019)
 for z in [-5,-2,1]:
-    light('AREA',(-4.82,-z,2.06),(1,.15,-.2),154,(.81,.92,1),2)
+    light('AREA',(-4.82,-z,2.06),(1,.15,-.2),78,(.63,.89,1),2)
 for z in [-4.62,-1.5,1.6]:
-    light('AREA',(1,-z,3.1),(0,0,-1),95,(.65,.93,1),3)
+    light('AREA',(1,-z,3.1),(0,0,-1),48,(.42,.80,1),3)
 scene.world.use_nodes=True
-scene.world.node_tree.nodes.get('Background').inputs[0].default_value=(.62,.82,1,1)
-scene.world.node_tree.nodes.get('Background').inputs[1].default_value=1.48
+scene.world.node_tree.nodes.get('Background').inputs[0].default_value=(.46,.84,1,1)
+scene.world.node_tree.nodes.get('Background').inputs[1].default_value=1.05
 prefs=bpy.context.preferences.addons['cycles'].preferences
 prefs.compute_device_type='METAL'
 prefs.refresh_devices()

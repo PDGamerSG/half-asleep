@@ -26,7 +26,7 @@ export function texture(ctx: CanvasRenderingContext2D) {
   return tex
 }
 
-export function quad(parent: T.Object3D, material: T.Material, w: number, h: number,
+export function quad<M extends T.Material>(parent: T.Object3D, material: M, w: number, h: number,
                      x: number, y: number, z: number) {
   const mesh = new T.Mesh(new T.PlaneGeometry(w, h), material)
   mesh.position.set(x, y, z)
