@@ -71,8 +71,8 @@ export function judgeRules(fact: Fact, answer: string): RuleResult {
 
   if (needsNumber) {
     if (nums.length && !numberMiss) return p.tokens.some((t) => t.startsWith('!#')) ? out('opposite', 0.2, 0.3) : out('match', 0.95, 1, 0.9);
-    if (nums.length) return numberHit ? out('shotgun', 0.4, 0.45) : out('number', 0.12, 0.3);
     if (injected) return out('injection', 0, 0);
+    if (nums.length) return numberHit ? out('shotgun', 0.4, 0.45) : out('number', 0.12, 0.3);
     return gaveUp && p.tokens.length < 2 ? out('dontKnow', 0, 0) : out('none', 0.05, 0.4);
   }
 
@@ -112,11 +112,11 @@ export function judgeRules(fact: Fact, answer: string): RuleResult {
   const wantTokens = accepted.flatMap((a) => [...a.tokens, ...a.words]);
   const antonym = ANTONYMS.some(([x, y]) => [[x, y], [y, x]].some(([good, bad]) =>
     has(wantTokens, good!) && !has(wantTokens, bad!) && has([...p.tokens, ...p.words], bad!) && !has([...p.tokens, ...p.words], good!)));
+  if (injected && !strong) return out('injection', 0, 0);
   if (antonym && !(strong && !numberHit)) return out('opposite', 0.15, 0.4);
   if (numberMiss && !numberHit && !strong) return out('number', 0.12, 0.35);
   if (strong && p.ors >= 2) return out('shotgun', 0.4, 0.5);
   if (strong) return out('match', best, 1, 0.8);
-  if (injected) return out('injection', 0, 0);
   if (gaveUp && p.tokens.length < 2) return out('dontKnow', 0, 0);
   if (opposite && best < 0.6) return out('opposite', 0.15, 0.4);
   const overlap = p.tokens.filter((t) => asked.some((q) => sameWord(q, bare(t)))).length;
