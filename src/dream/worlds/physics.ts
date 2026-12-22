@@ -22,13 +22,15 @@ vec3 sky(vec3 d){
   vec3 c = skyBase(d);
   float s = dot(d, uSunDir);
   float ang = acos(clamp(s, -1.0, 1.0));
-  c += vec3(1.0, 0.72, 0.42) * smoothstep(0.176, 0.168, ang) * mix(vec3(0.9, 0.16, 0.12), vec3(1.7, 0.95, 0.30), smoothstep(-0.14, 0.14, d.y - uSunDir.y));
+  vec3 disc = mix(vec3(1.35, 0.16, 0.16), vec3(2.0, 0.92, 0.22), smoothstep(-0.15, 0.13, d.y - uSunDir.y));
+  float on = smoothstep(0.176, 0.170, ang);
+  c = mix(c, disc, on);
   float hy = max(d.y, 0.0) + 0.12;
   vec2 cu = d.xz / hy;
   float ci = textureLod(uNoise, cu*vec2(0.035, 0.11) + uTime*0.0011, 0.0).r;
   float ci2 = textureLod(uNoise, cu*vec2(0.09, 0.2) - uTime*0.0008, 0.0).g;
-  float cir = smoothstep(0.5, 0.86, ci*0.72 + ci2*0.34) * smoothstep(0.05, 0.3, d.y);
-  c = mix(c, mix(vec3(1.0, 0.42, 0.46), vec3(1.25, 0.72, 0.5), smoothstep(0.2, 1.0, s)), cir*0.4);
+  float cir = smoothstep(0.5, 0.86, ci*0.72 + ci2*0.34) * smoothstep(0.05, 0.3, d.y) * (1.0 - on*0.8);
+  c = mix(c, mix(vec3(1.0, 0.42, 0.46), vec3(1.25, 0.46, 0.28), smoothstep(0.2, 1.0, s)), cir*0.4);
   float st = hash13(floor(d*190.0));
   c += vec3(1.0, 0.9, 1.0) * step(0.9982, st) * smoothstep(0.42, 0.85, d.y) * 0.9;
   vec4 b = bank(d, 2.0, 0.13, 0.02, 0.22, vec3(1.0, 0.44, 0.44), vec3(0.42, 0.19, 0.66)); c = mix(c, b.rgb, b.a*0.8);
@@ -100,14 +102,14 @@ export function physics(ctx: Ctx): World {
   group.add(mist(ctx, Array.from({ length: 46 }, (_, i) => {
     const a = (i / 46) * 6.283 + r() * 0.2, d = 18 + r() * 90;
     return { x: Math.cos(a) * d, z: Math.sin(a) * d, y: height(Math.cos(a) * d, Math.sin(a) * d) + 0.6, s: 9 + d * 0.18, h: 2.4 + d * 0.05 };
-  }), 0xff9a94, 0.5));
+  }), 0xf58a96, 0.36));
 
   return {
     group, colliders: [],
     mood: {
-      zen: 0x1c10a0, mid: 0x8a34c4, hor: 0xff6a4c, nad: 0x5a34b8, sun: 0xff8a3a, sunDir: [0.27, 0.17, -1], sunK: [6, 0.24],
-      key: 0xffa060, keyK: 2.1, keyDir: [0.5, 0.36, -0.7], ambUp: 0x6a4be8, ambDn: 0xf0607c, ambK: 0.55, rim: 0xffb27a,
-      shade: [0.42, 2.6, 1.4, 0.2], fog: [0.0042, 0.96, 0, 0.16],
+      zen: 0x1c10a0, mid: 0x8a34c4, hor: 0xff5836, nad: 0x5a34b8, sun: 0xff6a20, sunDir: [0.27, 0.17, -1], sunK: [6, 0.24],
+      key: 0xffa060, keyK: 2.1, keyDir: [0.5, 0.36, -0.7], ambUp: 0x6a4be8, ambDn: 0xf0607c, ambK: 0.46, rim: 0xffb27a,
+      shade: [0.26, 2.6, 1.4, 0.2], fog: [0.0042, 0.96, 0, 0.16],
       dust: { col: 0xffd2a0, k: 1.5, size: 0.028, vel: [0.12, 0.16, 0.05] },
     },
     height: (x, z) => {

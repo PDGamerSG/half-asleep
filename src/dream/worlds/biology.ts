@@ -83,7 +83,7 @@ function neuron(seed: number): THREE.BufferGeometry {
       d.x += (r() - 0.5) * 0.5; d.z += (r() - 0.5) * 0.5; d.y += (r() - 0.5) * 0.3 + lift; d.normalize();
       pts.push(pts[i].clone().addScaledVector(d, len / segs));
     }
-    const n = segs * 3, rad = depth > 2 ? 7 : 5;
+    const n = segs * (depth > 1 ? 3 : 2), rad = depth > 2 ? 7 : depth > 0 ? 5 : 4;
     const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, 1, rad), p = g.attributes.position, nn = g.attributes.normal, f = new Float32Array(p.count);
     for (let i = 0; i <= n; i++) for (let j = 0; j <= rad; j++) {
       const k = i * (rad + 1) + j, w = r0 + (r1 - r0) * (i / n);

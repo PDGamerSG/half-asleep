@@ -97,10 +97,10 @@ export const createDream: CreateDream = (renderer): DreamView => {
     const dist = 14 + 20 * clamp(depth, 0, 1);
     pos.set((r() - 0.5) * 2, 0, 1 + r() * 1.5);
     // Off to one side, clear of anything big, and with a clear straight walk where possible.
-    let best = -1;
+    let best = -Infinity;
     const side = r() > 0.5 ? 1 : -1;
     for (let i = 0; i < 40; i++) {
-      const s = i % 4 === 3 ? -side : side, a = s * ((current === 'history' ? 0.24 : 0.4) + r() * 0.4);
+      const s = i % 4 === 3 ? -side : side, a = s * ((current === 'history' ? 0.24 + r() * 0.52 : 0.4 + r() * 0.4));
       const x = pos.x + Math.sin(a) * dist, z = pos.z - Math.cos(a) * dist;
       let clear = 6;
       for (const c of w.colliders) {

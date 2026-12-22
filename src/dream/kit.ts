@@ -244,7 +244,7 @@ export function clock(face = 0xfff6e0, rim = 0xd98b3a, emi = 0.0): THREE.BufferG
 export function pillow(): THREE.BufferGeometry {
   // Sides pulled in, corners rounded off.
   const out = (t: number) => 1 - 0.09 * (1 - t * t) - 0.13 * Math.pow(Math.abs(t), 7);
-  const n = 14, side = (dir: number): THREE.BufferGeometry => {
+  const n = 10, side = (dir: number): THREE.BufferGeometry => {
     const g = new THREE.PlaneGeometry(2, 2, n, n).rotateX(-Math.PI / 2 * dir), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       // Ease the grid toward the rim, where the curve is tightest.
@@ -261,7 +261,7 @@ export function pillow(): THREE.BufferGeometry {
     const t = -1 + i / 4, [u, v] = [[t, -1], [1, t], [-t, 1], [-1, -t]][k];
     rim.push(new THREE.Vector3(u * out(v) * 0.555, 0, v * out(u) * 0.385));
   }
-  return merge([side(1), side(-1), paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim, true), 48, 0.014, 5, true), 0xffffff, { emi: 0.22 })]);
+  return merge([side(1), side(-1), paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim, true), 36, 0.014, 4, true), 0xffffff, { emi: 0.22 })]);
 }
 export function paperPlane(): THREE.BufferGeometry {
   const v: number[] = [], tri = (...a: number[]) => v.push(...a);

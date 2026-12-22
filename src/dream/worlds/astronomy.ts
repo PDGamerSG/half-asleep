@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { bench, box, chair, clock, instanced, merge, paint, paperPlane, textbook, tiffin, type Inst } from '../kit';
+import { bench, box, chair, clock, instanced, merge, paperPlane, setInst, textbook, tiffin, type Inst } from '../kit';
 import { rng } from '../noise';
 import { glowMaterial, makeSky } from '../shaders';
 import { type Collider, type Ctx, type World } from '../world';
@@ -70,7 +70,7 @@ vec3 sky(vec3 d){
   c += vec3(0.004, 0.006, 0.022);
   c += vec3(0.9, 0.2, 0.08) * smoothstep(0.02, 0.0, -d.y) * 0.22;
   vec3 dd = vec3(p.x, 0.0, p.y) - uDoorP; float dl = dot(dd, dd);
-  c += vec3(1.0, 0.86, 0.62) * uDoorG * 0.5 / (1.0 + dl*0.6);
+  c += vec3(1.0, 0.86, 0.62) * uDoorG * 0.26 / (1.0 + dl*0.5);
   return c;
 }`;
 
@@ -112,10 +112,11 @@ export function astronomy(ctx: Ctx): World {
   group.add(sky);
   const solid = mats.get('solid', { fog: 0.7 }), wet = mats.get('solid', { fog: 0.7, mirror: true });
   /** Everything is drawn twice: once above the glass, once below it. */
-  const add = (g: THREE.BufferGeometry, items: Inst[]) => {
+  const add = (g: THREE.BufferGeometry, items: Inst[]): THREE.InstancedMesh => {
     const a = instanced(g, solid, items), b = new THREE.InstancedMesh(a.geometry, wet, items.length);
     b.instanceMatrix = a.instanceMatrix; b.frustumCulled = false;
     group.add(b, a);
+    return a;
   };
 
   // One desk, one chair, one enormous sun.
@@ -131,7 +132,7 @@ export function astronomy(ctx: Ctx): World {
   colliders.push({ x: -43, z: -46, r: 8 });
   const cols = [0xe0312b, 0x2f8f74, 0x6a4bd8, 0xffb648, 0x1f7fd1], raft: Inst[] = [];
   for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = 7 + r() * 34; raft.push({ p: [Math.cos(a) * d, -0.12, Math.sin(a) * d], r: [(r() - 0.5) * 0.14, r() * 6.28, (r() - 0.5) * 0.14], s: 1 + r() * 1.1, tint: cols[i % 5], anim: [r() * 6, 0, 0.03, 0] }); }
-  add(textbook(), raft);
+  const rafts = add(textbook(), raft);
   add(tiffin(), Array.from({ length: 9 }, () => { const a = r() * 6.28, d = 8 + r() * 26; return { p: [Math.cos(a) * d, -0.2, Math.sin(a) * d], r: [0.25, r() * 6, 0.2], s: 1.2 + r(), anim: [r() * 6, 0, 0.05, 0] } as Inst; }));
 
   // Paper planes on slow orbits.
@@ -168,10 +169,14 @@ export function astronomy(ctx: Ctx): World {
     m.position.set(-118, 92, -200); m.lookAt(0, 0, 0); m.scale.setScalar(53); m.frustumCulled = false; m.renderOrder = 55;
     group.add(m);
   }
-  void paint;
 
   return {
     group, colliders, height: () => 0,
+    enter(_rand, door) {
+      // Nothing may float across the way out.
+      raft.forEach((it, i) => setInst(rafts, i, Math.hypot(it.p[0] - door.x, it.p[2] - door.z) < 4 ? { ...it, s: 0.0001 } : it));
+      rafts.instanceMatrix.needsUpdate = true;
+    },
     mood: {
       zen: 0x02031a, mid: 0x060a34, hor: 0x1c0c3a, nad: 0x02030f, sun: 0xff3010, sunDir: [0.2949, 0.217, -0.9306], sunK: [6, 0.05],
       key: 0xff5a2c, keyK: 2.2, ambUp: 0x3a40b8, ambDn: 0x4a1238, ambK: 0.42, rim: 0xff6a38,
