@@ -230,7 +230,7 @@ def professor_head():
     # One long, ruddy, slightly crooked nose.
     loft(rose,[(149.5,.4,.6,22.6),(150.2,2.65,2.8,22.8),(152.2,3.85,4.2,22.5),
                (154.1,3.4,3.9,22.1),(156.4,2,2.6,20.5),(160,1.5,2,18),(162,.3,.6,17)],24,3)
-    oval('E1885B',(-.7,153.3,26.15),(1.5,.72,.28),14,8,tilt=.12)
+    oval('DC8154',(-.7,153.3,26.08),(1.15,.48,.23),14,8,tilt=.12)
     for s in (-1,1):
         oval(rose,(s*3.1,151.4,21.2),(1.55,1.38,1.85))
         oval('723623',(s*2.65,150.42,22.65),(.87,.48,.58),tilt=.25*s)
@@ -239,7 +239,7 @@ def professor_head():
         path(peach,[(s*14.2,156.5,8,.32),(s*16,157.3,7.8,.61),(s*16.7,155.3,7.84,.6),(s*15.55,153,8.23,.35)])
         oval(skin,(s*14.1,153.5,8),(1.25,1.45,.9))
         oval('A45135',(s*6.5,154,17.1),(5.5,2.5,1.6),18,10,-s*.05)
-        oval(ivory,(s*6.42,157.25,18),(4.72,4.55,3.12),24,16)
+        oval(ivory,(s*6.42,157.25,16.98),(4.72,4.55,4.18),24,16)
         # Wrinkles following the lower lids and crows' feet.
         for k in range(2):
             path('9F5032',[(s*10.6,154.3-k*.8,17.3,.04),(s*11.8,154.35-k*.9,16.4,.15),(s*12.8,154.65-k*1.25,14,.03)],6)
@@ -290,7 +290,7 @@ def professor_head():
                 ring=[]
                 for i in range(32):
                     t=tau*i/32
-                    ring.append(vertex((s*6.42+4.98*cos(t)*max(.001,cos(a)),157.25+4.87*sin(a),18+3.93*sin(t)*max(.001,cos(a))),skin if j!=(0 if top else 8) else shadow))
+                    ring.append(vertex((s*6.42+5.06*cos(t)*max(.001,cos(a)),157.25+5.05*sin(a),16.98+5.05*sin(t)*max(.001,cos(a))),skin if j!=(0 if top else 8) else shadow))
                 if j: stitch(prev,ring)
                 prev=ring
     joint('Mouth')
@@ -315,13 +315,35 @@ pants='77503D'
 
 def professor_body():
     joint('Legs')
-    loft(pants,[(76,9,7),(77,13.8,10.6),(81,15.3,12.1),(91,15,12.85),(98,14.5,12.8),(101,13.7,12)],24,2,.78)
+    # Split the waistband into two half rings, then bridge the inseams.
+    # A shared central row makes the transition from hip to thigh continuous.
+    halves=[]
+    for y,w,d in ((80,15.46,11.17),(84,15.55,12.5),(91,15.23,12.84),(98,14.5,12.8),(101,13.7,12)):
+        ring=[vertex((w*power(sin(tau*i/32),.78),y,d*power(cos(tau*i/32),.78)),pants) for i in range(32)]
+        if halves: stitch(ring,prev)
+        else:
+            halves=[ring[:17],ring[16:]+ring[:1]]
+        prev=ring
+    faces.append(tuple(ring))
+    bridge=[vertex((0,77-1.5*sin(pi*i/8),-11.17*cos(pi*i/8)),pants) for i in range(1,8)]
+    halves[0]+=bridge
+    halves[1]+=bridge[::-1]
     for s in (-1,1):
         x=s*10.5
-        loft(pants,[(12,5.35,6.8,.8,x),(12.6,6.32,7.3,1,x),(16,6.14,7.15,.3,x),
-                     (18,5.77,6.91,-.68,x),(21,6.05,6.95,-.2,x),(43,5.58,6.66,1.3,x*.95),
-                     (47,6.14,7.43,1.15,x*.91),(53,6.11,7.69,.85,x*.89),
-                     (74,7.53,9.57,0,x*.8),(84,7.89,10.26,0,x*.72),(89,6.9,9.7,0,x*.72)],16,2,.76)
+        rows=[(12,5.35,6.8,.8,x),(12.6,6.32,7.3,1,x),(16,6.14,7.15,.3,x),
+              (18,5.77,6.91,-.68,x),(21,6.05,6.95,-.2,x),(43,5.58,6.66,1.3,x*.95),
+              (47,6.14,7.43,1.15,x*.91),(53,6.11,7.69,.85,x*.89),
+              (70,7.36,9.48,0,x*.811),(74,7.61,10.06,0,x*.77)]
+        prev=None
+        for y,w,d,z,cx in spline(rows,2):
+            ring=[]
+            for i in range(24):
+                a=tau*(i-2)/24
+                ring.append(vertex((cx+s*w*power(sin(a),.83),y,z+s*d*power(cos(a),.83)),pants))
+            if prev: stitch(ring,prev)
+            else: faces.append(tuple(reversed(ring)))
+            prev=ring
+        stitch(halves[0 if s>0 else 1],prev)
         loft('623F34',[(12.8,6.42,7.4,1,x),(13.23,6.52,7.6,1,x),(15.79,6.34,7.44,.5,x),(16.05,6.22,7.33,.5,x)],16,1,.76)
         path('865C43',[(s*10.5,16.1,7.81,.06),(s*9.3,45,8.56,.15),(s*8,69,9.44,.14),(s*7.5,80,10.41,.05)],6)
         # White ribbed socks inside broad, cross-strapped leather sandals.

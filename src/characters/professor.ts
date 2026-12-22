@@ -1,0 +1,225 @@
+import * as THREE from 'three';
+import type { CreateProfessor, ProfState } from '../contracts';
+import { damp, fallback, joint, loadModel, matte } from './model';
+
+const { sin, cos, PI } = Math;
+const { clamp, smoothstep } = THREE.MathUtils;
+const down = new THREE.Vector3(0, -1, 0);
+const frames = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.23, metalness: 0.18 });
+const sparkle = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 6, 6), side: THREE.DoubleSide });
+
+function glint() {
+  const points: number[] = [];
+  for (let i = 0; i < 8; i++) {
+    const a = i * PI / 4;
+    const r = i % 2 ? 0.007 : 0.06;
+    points.push(r * cos(a), r * sin(a), 0);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  g.setIndex([0, 1, 7, 1, 2, 3, 3, 4, 5, 5, 6, 7, 1, 3, 5, 1, 5, 7]);
+  return new THREE.Mesh(g, sparkle);
+}
+
+function arm(parent: THREE.Bone, side: number) {
+  const shoulder = joint(parent, 'Shoulder', side * 0.19, 0.30);
+  const elbow = joint(shoulder, 'Elbow', 0, -0.27);
+  const wrist = joint(elbow, 'Wrist', 0, -0.265);
+  const axis = new THREE.Vector3();
+  const fore = new THREE.Quaternion();
+  const handAngle = new THREE.Euler(0, 0, 0, 'YXZ');
+  const handRotation = new THREE.Quaternion();
+
+  // Forearm and palm directions are specified in chest space so that a bent
+  // elbow never changes the target of the chalk, palm or pointing finger.
+  function pose(x: number, y: number, z: number, fx: number, fy: number, fz: number,
+                pitch: number, yaw: number, roll: number) {
+    shoulder.quaternion.setFromUnitVectors(down, axis.set(x, y, z).normalize());
+    fore.setFromUnitVectors(down, axis.set(fx, fy, fz).normalize());
+    elbow.quaternion.copy(shoulder.quaternion).invert().multiply(fore);
+    handRotation.setFromEuler(handAngle.set(pitch, yaw, roll));
+    wrist.quaternion.copy(fore).invert().multiply(handRotation);
+  }
+  return { shoulder, elbow, wrist, pose };
+}
+
+export const createProfessor: CreateProfessor = () => {
+  const group = new THREE.Group();
+  group.name = 'Professor';
+  const feet = joint(group, 'Pivot');
+  const body = joint(feet, 'Waist', 0, 0.98);
+  const head = joint(body, 'Head', 0, 0.465, 0.061);
+  const eyes = joint(head, 'Gaze', 0, 0.1275, 0.119);
+  const top = joint(head, 'Upper', 0, 0.1275, 0.1088);
+  const bottom = joint(head, 'Lower', 0, 0.1275, 0.1088);
+  const lips = joint(head, 'Jaw', 0, 0.0105, 0.119);
+  const whiskers = joint(head, 'Moustache', 0, 0.052, 0.135);
+  const brows = [-1, 1].map(s => joint(head, 'Brow', s * 0.065, 0.2, 0.135));
+  const left = arm(body, 1);
+  const right = arm(body, -1);
+  const hand = left.wrist;
+  const open = joint(hand, 'Palm');
+  const point = joint(hand, 'Index');
+  const six = joint(hand, 'SixDigits');
+  const star = glint();
+  head.add(star);
+  star.visible = point.visible = six.visible = false;
+  const aim = new THREE.Vector3(0, 1.22, 5);
+  const relative = aim.clone();
+  let state: ProfState = 'lecturing';
+  let anomaly = false, weight = 0, voice = 0;
+  let gazeX = 0, gazeY = 0, speech = 0, age = 0;
+  let write = 0, stare = 0, ask = 0, rage = 0, raise = 0, turn = 0;
+  let startYaw = 0, startZ = 0;
+
+  const ready = loadModel('professor').then(parts => {
+    function mount(parent: THREE.Bone, name: string, x = 0, y = 0, z = 0) {
+      const mesh = new THREE.Mesh(parts.get(name)!, name === 'Frames' ? frames : matte);
+      mesh.position.set(-x, -y, -z);
+      mesh.name = name;
+      mesh.castShadow = true;
+      parent.add(mesh);
+    }
+    mount(feet, 'Legs');
+    mount(body, 'Shirt', 0, 0.98);
+    mount(head, 'Face', 0, 1.445, 0.061);
+    mount(head, 'Frames', 0, 1.445, 0.061);
+    mount(eyes, 'Eyes', 0, 1.5725, 0.18);
+    mount(top, 'UpperLid', 0, 1.5725, 0.1698);
+    mount(bottom, 'LowerLid', 0, 1.5725, 0.1698);
+    mount(lips, 'Mouth', 0, 1.4555, 0.18);
+    mount(whiskers, 'Whiskers', 0, 1.497, 0.196);
+    for (let i = 0; i < 2; i++) {
+      const s = i * 2 - 1;
+      const a = i ? left : right;
+      mount(brows[i], 'Brow' + i, s * 0.065, 1.645, 0.196);
+      mount(a.shoulder, 'Sleeve' + i, s * 0.19, 1.28);
+      mount(a.elbow, 'Forearm' + i, s * 0.19, 1.01);
+    }
+    mount(right.wrist, 'Chalk');
+    mount(open, 'Open');
+    mount(point, 'Point');
+    mount(six, 'Six');
+  }).catch(() => {
+    fallback(body, 0xd8e6cd, 0, 0.17, 0, 0.2, 0.24, 0.12);
+    fallback(head, 0xc8794d, 0, 0.12, 0, 0.15, 0.17, 0.14);
+    fallback(whiskers, 0x322429, 0, 0, 0, 0.14, 0.032, 0.04);
+    for (const s of [-1, 1]) {
+      fallback(feet, 0x73503b, s * 0.09, 0.49, 0, 0.085, 0.49, 0.09);
+      fallback(eyes, 0x1a1511, s * 0.06, 0, 0.018, 0.022, 0.025, 0.02);
+    }
+    for (const a of [left, right]) {
+      fallback(a.shoulder, 0xd8e6cd, 0, -0.125, 0, 0.07, 0.17, 0.07);
+      fallback(a.elbow, 0xc8794d, 0, -0.13, 0, 0.04, 0.17, 0.04);
+      fallback(a.wrist, 0xc8794d, 0, 0.04, 0, 0.06, 0.06, 0.04);
+    }
+    for (let i = 0; i < 6; i++) {
+      const angle = (i - 2.5) * 0.32;
+      fallback(six, 0xc8794d, 0.12 * sin(angle), 0.05 + 0.1 * cos(angle), 0, 0.012, 0.06, 0.012).rotation.z = -angle;
+    }
+  });
+
+  return {
+    group, hand, ready,
+    setState(next) {
+      if (next === state) return;
+      state = next;
+      age = 0;
+      startYaw = feet.rotation.y;
+      startZ = feet.position.z;
+    },
+    setSixFingers(on) { anomaly = on; },
+    speak(level) { voice = clamp(level, 0, 1); },
+    lookAt(target, strength) {
+      aim.copy(target);
+      weight = clamp(strength, 0, 1);
+    },
+    update(dt, time) {
+      age += dt;
+      const t = time;
+      const writing = state === 'writing' && !anomaly;
+      write = damp(write, +writing, 11, dt);
+      stare = damp(stare, +(state === 'staring'), 11, dt);
+      ask = damp(ask, +(state === 'asking'), 11, dt);
+      rage = damp(rage, +(state === 'angry'), 11, dt);
+      raise = damp(raise, +anomaly, 13, dt);
+      speech = damp(speech, voice, 26, dt);
+      const urgent = Math.max(stare, ask, rage, raise);
+      const still = 1 - Math.max(write, urgent);
+      // Take one step toward the board. When challenged, plant the feet
+      // before bringing the shoulders round, with the eyes leading.
+      const turning = state === 'turning' && !anomaly;
+      if (turning) {
+        turn = 1 - smoothstep(age, 0.06, 1.05);
+        feet.rotation.y = startYaw * turn;
+        feet.position.z = startZ * turn;
+      } else {
+        turn = 0;
+        feet.rotation.y = damp(feet.rotation.y, writing ? PI : 0, 7.2, dt);
+        feet.position.z = damp(feet.position.z, writing ? -0.68 : 0, 8.1, dt);
+      }
+      const pivot = turn * (1 - turn) * 4;
+      group.worldToLocal(relative.copy(aim));
+      relative.y -= 1.57;
+      const yaw = clamp(Math.atan2(relative.x, relative.z), -1.16, 1.16);
+      const pitch = clamp(-Math.atan2(relative.y, Math.hypot(relative.x, relative.z)), -0.5, 0.5);
+      const track = Math.max(weight, urgent) * (1 - write) * (1 - turn);
+      gazeX = damp(gazeX, yaw * track, 12, dt);
+      gazeY = damp(gazeY, pitch * track, 12, dt);
+      const shake = rage * sin(t * 56);
+      const sway = sin(t * 1.34) * still;
+      const gesture = sin(t * 3.9) * 0.5 + 0.5;
+      const lean = 0.055 + 0.29 * stare + 0.14 * ask + 0.18 * rage + 0.008 * cos(t * 2);
+      body.rotation.set(lean, gazeX * 0.32 + 0.1 * sway - 0.48 * pivot + 0.09 * write,
+        sway * 0.052 + shake * 0.018, 'YXZ');
+      body.position.x = -0.012 * sway + 0.004 * shake;
+      head.rotation.set(-lean * 0.76 + gazeY * 0.81 + 0.11 * stare - 0.15 * write
+        + 0.05 * sin(t * 4.3) * still - 0.03 * shake,
+        gazeX * 0.57 - 0.61 * pivot - 0.28 * write + 0.14 * sin(t * 1.71) * still + 0.032 * shake,
+        -0.056 * still + 0.07 * ask - 0.085 * stare + 0.024 * shake, 'YXZ');
+      eyes.position.x = 0.0054 * gazeX + 0.003 * sin(2 * t) * still;
+      eyes.position.y = 0.1275 - 0.006 * gazeY + 0.004 * stare;
+      const blink = Math.pow(Math.max(0, cos(1.95 * t + 0.48 * sin(t * 2.4))), 240) * (1 - stare);
+      eyes.position.z = 0.119 - blink * 0.012;
+      top.rotation.x = -(0.62 + 0.2 * ask - 0.26 * stare - 0.32 * rage) * (1 - blink);
+      bottom.rotation.x = (1.04 - 0.25 * rage) * (1 - blink);
+      lips.scale.y = 0.16 + 0.84 * speech;
+      lips.position.y = 0.011 - 0.007 * speech;
+      whiskers.position.y = 0.052 + 0.008 * speech + 0.004 * rage * sin(68 * t);
+      whiskers.rotation.z = 0.026 * speech * sin(18 * t) + 0.064 * shake;
+      for (let i = 0; i < 2; i++) {
+        const s = i * 2 - 1;
+        brows[i].rotation.z = s * (0.28 * stare + 0.36 * rage - 0.07 * still + 0.04 * shake);
+        brows[i].position.y = 0.2 + speech * 0.004 - 0.017 * stare - 0.021 * rage +
+          (i ? 0.018 : -0.009) * ask + 0.004 * sway * s;
+      }
+      const flash = stare * Math.max(0, sin(Math.min(PI, Math.max(0, age - 0.16) * 10)));
+      star.visible = flash > 0.005;
+      if (star.visible) {
+        star.scale.setScalar(flash);
+        star.position.set(0.08 + 0.018 * flash, 0.158, 0.174);
+        star.rotation.z = age * 2.4;
+      }
+
+      const chalkBeat = gesture * still;
+      const lift = write + rage * 0.72;
+      right.pose(-0.32 - 0.15 * write * sin(t * 2), -0.93 + 1.14 * lift + 0.32 * chalkBeat,
+        0.27 + 0.61 * lift + 0.26 * chalkBeat, 0.2 - 0.54 * lift + 0.16 * write * sin(t * 8.8),
+        -0.09 + 0.88 * chalkBeat + 0.55 * write + 0.17 * write * sin(t * 14) + 0.84 * rage,
+        0.79 - 0.51 * rage, 1.36 - 0.84 * write - 0.86 * rage, -0.77 - 0.8 * write, -0.22 * chalkBeat);
+
+      const other = 1 - raise;
+      const pointing = ask * other;
+      const wave = still * (1 - gesture);
+      left.pose(0.29 + 0.2 * raise - 0.51 * pointing, -0.92 + 0.59 * raise + 0.83 * pointing + 0.25 * wave,
+        0.13 + 0.66 * raise + 0.9 * pointing + 0.28 * wave, 0.12 + 0.13 * raise - 0.47 * pointing,
+        -0.79 + 1.7 * raise + 0.86 * pointing + 0.91 * wave, 0.34 + 0.67 * pointing + 0.55 * wave,
+        other * (2.77 - 1.05 * ask - 1.41 * wave), -0.15 - 1.06 * wave, -0.17 * other);
+      const abnormal = raise > 0.5;
+      six.visible = abnormal;
+      point.visible = !abnormal && ask > 0.45;
+      open.visible = !abnormal && !point.visible;
+      hand.scale.setScalar(1 + 0.57 * raise);
+    },
+  };
+};
