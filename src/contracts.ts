@@ -151,6 +151,8 @@ export interface HudState {
   doorBearing: number;
   doorDistance: number;
   day: Day;
+  /** First lecture only: which HUD groups to show yet. All true otherwise. */
+  reveal: { neck: boolean; slap: boolean; notes: boolean };
 }
 
 export type NightChoice = 'sleep' | 'reels' | 'assignment';
@@ -200,7 +202,8 @@ export interface UI {
   verdict(j: Judgement): Promise<void>;
   /** Short floating message, for example "CRAMP!" or "He is looking". */
   toast(text: string, tone?: 'info' | 'bad' | 'good'): void;
-  report(r: DayReport): Promise<void>;
+  /** 'exam' skips straight to Friday. Offer it from Monday on, on every report before Thursday. */
+  report(r: DayReport, canSkip: boolean): Promise<'next' | 'exam'>;
   exam(items: ExamItem[], judge: (item: ExamItem, answer: string) => Promise<Judgement>, notes: NoteEntry[]): Promise<ExamAnswer[]>;
   ending(e: EndingInfo): Promise<'again' | 'title'>;
   pause(): Promise<'resume' | 'title'>;

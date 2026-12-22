@@ -15,6 +15,7 @@ export const TUNING = {
   slapWake: 0.16, slapFade: 0.72, slapCooldown: 8, slapSeen: 0.1, slapHeard: 0.02,
   suspicionSeen: 0.15, suspicionAsleep: 0.17, suspicionDecay: 0.014,
   fallAsleepAfter: 1.3, fakeWakeLimit: 17,
+  sleepGrace: 8, neckGrace: 12,
   firstFact: 3.2, factGap: 1.1,
 } as const;
 
@@ -39,6 +40,7 @@ export type SimEvent =
   | { type: 'fakeWake' }
   | { type: 'sinkBack' }
   | { type: 'busted' }
+  | { type: 'blindSide'; needs: 'LEFT' | 'RIGHT' | 'BOTH' }
   | { type: 'bell' };
 
 export interface SimConfig {
@@ -90,7 +92,8 @@ export class LectureSim {
   private blackout = false;
   private fakeT = 0;
   private asked = new Set<string>();
-  private questionsLeft: number;
+  private questionsDue = 0;
+  private hints = 0; private hintCool = 0;
   private rng: () => number;
   private wander = 0;
   private events: SimEvent[] = [];
@@ -104,10 +107,11 @@ export class LectureSim {
     this.sleep = TUNING.startSleep[clamp(slept, 0, 4)];
     const twist = cfg.lecture.twist === 'warmFan' ? TUNING.warmFan : cfg.lecture.twist === 'projector' ? TUNING.projector : 1;
     this.riseRate = (TUNING.riseBase + TUNING.risePerDay * (cfg.day - 1)) * twist * [1, 0.86, 0.66, 0.4, 0.08][slept];
-    this.questionsLeft = cfg.day === 1 ? 1 : 2;
     const f = cfg.lecture.facts;
-    this.duration = TUNING.firstFact + f.reduce((s, x) => s + x.dur + TUNING.factGap, 0) + 0.5;
+    this.duration = TUNING.firstFact + f.reduce((s, x) => s + x.dur + TUNING.factGap, 0) + 1.2;
     this.prof.timer = cfg.tutorial ? 9 : 5;
+    // The right hand starts tired, so holding both keys still shows the split screen within seconds.
+    if (cfg.tutorial) this.strain.R = 0.5;
   }
 
   get fact(): Fact | null { return this.inFact ? this.cfg.lecture.facts[this.factIndex] : null; }
@@ -170,9 +174,9 @@ export class LectureSim {
   }
 
   private slap() {
-    if (this.slapCool > 0 || this.mode === 'dream') return;
-    this.slapCool = TUNING.slapCooldown;
-    if (this.mode === 'fakeWake') { this.events.push({ type: 'slap', seen: false, ghost: true }); return; }
+    if (this.slapCool > 0) return;
+    this.slapCool = this.mode === 'dream' ? 1.5 : TUNING.slapCooldown;
+    if (this.mode !== 'class') { this.events.push({ type: 'slap', seen: false, ghost: true }); return; }
     this.slaps++;
     const seen = this.prof.state === 'staring' || this.prof.state === 'turning';
     this.sleep = clamp(this.sleep - TUNING.slapWake * TUNING.slapFade ** (this.slaps - 1));
@@ -218,6 +222,7 @@ export class LectureSim {
       this.neck = clamp(this.neck, -0.95, 0.95);
       return;
     }
+    if (this.cfg.tutorial && this.t < TUNING.neckGrace) return;
     const s = this.sleep;
     this.wander += ((this.rng() * 2 - 1) * 2.4 - this.wander) * Math.min(1, dt * 1.6);
     let acc = this.neck * (TUNING.neckInstability + TUNING.neckSleep * s) + this.wander * (0.1 + 0.8 * s);
@@ -241,7 +246,7 @@ export class LectureSim {
     if (this.sleep >= 1 && !this.blackout) { this.blackout = true; this.events.push({ type: 'microsleep' }); }
     const closed = (this.lid.L < 0.12 ? 1 : 0) + (this.lid.R < 0.12 ? 1 : 0);
     this.sleep = clamp(this.sleep + this.riseRate * dt - (closed === 1 ? TUNING.oneEyeRest * dt : 0));
-    this.closedFor = closed === 2 ? this.closedFor + dt : 0;
+    this.closedFor = closed === 2 && !(this.cfg.tutorial && this.t < TUNING.sleepGrace) ? this.closedFor + dt : 0;
     if (this.closedFor > TUNING.fallAsleepAfter) {
       this.mode = 'dream'; this.dreams++; this.closedFor = 0;
       this.dreamDepth = clamp(0.15 + this.sleep * 0.6 + (this.dreams - 1) * 0.12);
@@ -268,7 +273,13 @@ export class LectureSim {
   private stepSuspicion(dt: number) {
     if (this.prof.state === 'staring') {
       if (this.mode !== 'class') this.suspicion += TUNING.suspicionAsleep * dt;
-      else if (!this.looksAwake) this.suspicion += TUNING.suspicionSeen * (1 + 0.1 * (this.cfg.day - 1)) * dt;
+      else if (!this.looksAwake) {
+        this.suspicion += TUNING.suspicionSeen * (1 + 0.1 * (this.cfg.day - 1)) * dt;
+        if (this.hints < 2 && this.t > this.hintCool && Math.abs(this.neck) < 0.72) {
+          this.hints++; this.hintCool = this.t + 9;
+          this.events.push({ type: 'blindSide', needs: this.prof.x < -0.6 ? 'LEFT' : this.prof.x > 0.6 ? 'RIGHT' : 'BOTH' });
+        }
+      }
       else this.suspicion -= 0.03 * dt;
     } else this.suspicion -= TUNING.suspicionDecay * dt;
     this.suspicion = clamp(this.suspicion);
@@ -298,8 +309,10 @@ export class LectureSim {
   private stepLecture(dt: number) {
     const facts = this.cfg.lecture.facts;
     if (!this.inFact) {
-      this.gap -= dt;
       this.heardNow = this.hearing();
+      // A due question waits for you to be awake. He has all morning.
+      if (this.questionsDue > 0 && this.mode === 'class' && this.factIndex >= 0 && this.gap < TUNING.factGap - 0.25) { this.questionsDue--; this.question(); return; }
+      this.gap -= dt;
       if (this.gap <= 0 && this.factIndex + 1 < facts.length) {
         this.factIndex++; this.factT = 0; this.heardAcc = 0; this.inFact = true;
         const f = facts[this.factIndex];
@@ -316,14 +329,13 @@ export class LectureSim {
     if (this.factT < f.dur) return;
     n.done = true; this.inFact = false; this.gap = TUNING.factGap;
     this.events.push({ type: 'factDone', fact: f, heard: n.heard });
-    const due = this.cfg.day === 1 ? this.factIndex === 3 : this.factIndex === 1 || this.factIndex === 4;
-    if (due && this.questionsLeft > 0 && this.mode === 'class') this.question();
+    if (this.factIndex === 1 || this.factIndex === 4) this.questionsDue++;
   }
   private question() {
     const pool = this.notes.filter((n) => n.done && !this.asked.has(n.factId)).sort((a, b) => a.heard - b.heard);
     if (!pool.length) return;
     const n = pool[0], fact = this.cfg.lecture.facts.find((x) => x.id === n.factId)!;
-    this.asked.add(n.factId); this.questionsLeft--;
+    this.asked.add(n.factId);
     this.prof.state = 'asking'; this.prof.timer = 3;
     this.events.push({ type: 'question', fact, heard: n.heard });
   }

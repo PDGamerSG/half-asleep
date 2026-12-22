@@ -1,7 +1,7 @@
 # Devpost copy
 
 **Name:** Half-Asleep
-**Tagline:** It is 8 AM. You slept three hours. Hold your own eyelids open.
+**Tagline:** It is 8 AM. You slept two hours. Hold your own eyelids open.
 
 **Two sentences:** I keep falling asleep in 8 AM lectures because I stay up too late, and then I bluff when the professor calls on me. Half-Asleep makes you hold up each eyelid by hand, shows a dream in whichever eye closes, and turns every line you miss into an exam question, so the way to win is the way it works in real life: go to bed.
 

@@ -6,7 +6,9 @@ import { mulberry } from './sim';
 export function buildExam(notes: NoteEntry[], seed: number): ExamItem[] {
   const heard = new Map(notes.map((n) => [n.factId, n.heard]));
   const rng = mulberry(seed ^ 0xe7a3);
-  const all = allFacts().map((f) => ({ ...f, heard: heard.get(f.fact.id) ?? 0, r: rng() }));
+  // After a skip to Friday, only ask about lectures you were at least present for.
+  const seen = notes.length ? allFacts().filter((f) => heard.has(f.fact.id)) : allFacts();
+  const all = seen.map((f) => ({ ...f, heard: heard.get(f.fact.id) ?? 0, r: rng() }));
   const worst = [...all].sort((a, b) => Math.round(a.heard * 5) - Math.round(b.heard * 5) || a.r - b.r).slice(0, 3);
   const rest = all.filter((x) => !worst.includes(x)).sort((a, b) => a.r - b.r).slice(0, 2);
   return [...worst, ...rest].sort((a, b) => a.r - b.r).map(({ fact, lecture, heard: h }) => ({ fact, lecture, heard: h }));

@@ -13,6 +13,10 @@ describe('friday exam', () => {
     expect(new Set(items.map((i) => i.fact.id)).size).toBe(5);
     expect(items.filter((i) => i.heard < 0.2)).toHaveLength(3);
   });
+  it('after a skip, only asks about lectures you sat through', () => {
+    const mon = notes(() => 0.9).slice(0, 6);
+    expect(buildExam(mon, 3).every((i) => i.lecture === 'physics')).toBe(true);
+  });
   it('treats lectures you never attended as missed', () => expect(buildExam([], 1).every((i) => i.heard === 0)).toBe(true));
   it('gives no assignment marks for a blank paper and caps at 100', () => {
     const a = (score: number) => buildExam([], 1).map((item): ExamAnswer => ({ item, answer: '', judgement: { score, verdict: 'caught', reply: '', source: 'rules' } }));

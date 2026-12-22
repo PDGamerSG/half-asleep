@@ -39,7 +39,8 @@ export class Game {
   private shake = 0; private pitch = 0; private lookX = 0; private lookY = 0;
   private mateState: 'awake' | 'asleep' | 'saved' | 'ignored' = 'awake';
   private mateNudge = 0;
-  private lecturePromise: ((why: 'bell' | 'busted' | 'quit') => void) | null = null;
+  private lecturePromise: ((why: 'bell' | 'busted' | 'quit' | 'retry') => void) | null = null;
+  private hitStop = 0; private muffle = 0; private saidNeck = false; private saidDoor = false;
   private lies: string[] = [];
   private charm = 0;
   private ray = new THREE.Raycaster();
@@ -116,10 +117,10 @@ export class Game {
   /* ---------- week ---------- */
   private async week(w: WeekState) {
     this.lies = w.lies;
-    if (w.day === 1 && !w.nights.length) await this.ui.howTo();
     while (w.day <= 4) {
       const lec = lectureForDay(w.day);
-      const night = await this.night(w.day, lec.dayName);
+      // Monday starts in the chair. The phone, and the choice, arrive once you know what sleep is worth.
+      const night: NightResult = w.day === 1 ? { blocks: ['sleep', 'reels', 'reels', 'reels'] } : await this.night(w.day, lec.dayName);
       w.nights[w.day - 1] = night.blocks;
       const r = await this.playLecture(lec, night, w.seed + w.day * 101, w.mateHelps);
       if (!r) { saveWeek(w); return; }
@@ -127,9 +128,8 @@ export class Game {
       w.mateHelps = this.mateState !== 'ignored';
       if (r.report.survived) w.daysSurvived++; else w.thrownOut++;
       this.scene = 'idle';
-      await this.ui.report(r.report);
-      w.day = (w.day + 1) as Day; saveWeek(w);
-      if (w.day > 4) break;
+      const next = await this.ui.report(r.report, w.day < 4);
+      w.day = (next === 'exam' ? 5 : w.day + 1) as Day; saveWeek(w);
     }
     await this.exam(w);
   }
@@ -168,7 +168,7 @@ export class Game {
     const d = new Date(), seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
     const lec = LECTURES[Math.floor(mulberry(seed)() * LECTURES.length)];
     const r = await this.playLecture(lec, { blocks: ['reels', 'reels', 'reels', 'reels'] }, seed, true);
-    if (r) { this.scene = 'idle'; await this.ui.report(r.report); }
+    if (r) { this.scene = 'idle'; await this.ui.report(r.report, false); }
   }
 
   /* ---------- lecture ---------- */
@@ -181,15 +181,19 @@ export class Game {
     this.charm = night.blocks.filter((b) => b === 'reels').length;
     await this.ui.dayCard(lec);
     const sim = new LectureSim({ day: lec.day, lecture: lec, night, seed, mateHelps, tutorial: lec.day === 1 });
+    this.hud.reveal.slap = false; this.hitStop = 0;
     this.sim = sim; this.scene = 'lecture'; this.frozen = false; this.input.clear();
     this.prof.setState('lecturing');
     this.audio.ambience('classroom', lec.id); this.audio.play('bell', 0.6);
     this.audio.say(lec.day % 2 ? 'start1' : 'start2', '', 3);
     this.ui.showHud(true);
     if (this.ui.settings.webcam) void this.webcam(true);
-    const why = await new Promise<'bell' | 'busted' | 'quit'>((res) => { this.lecturePromise = res; });
+    this.saidNeck = lec.day !== 1 || this.webcamOn;
+    if (lec.day === 1) this.ui.toast('Hold Q and P. Those are your eyelids.', 'info');
+    const why = await new Promise<'bell' | 'busted' | 'quit' | 'retry'>((res) => { this.lecturePromise = res; });
     this.lecturePromise = null; this.ui.showHud(false); this.audio.stopVoice(); this.setAnomaly(null); this.audio.setDrowsy(0);
     if (why === 'quit') { this.sim = null; return null; }
+    if (why === 'retry') { this.sim = null; return this.playLecture(lec, night, seed, mateHelps); }
     const heard = lec.facts.map((f) => sim.notes.find((n) => n.factId === f.id) ?? { factId: f.id, text: f.note, heard: 0, done: true });
     const report: DayReport = {
       day: lec.day, dayName: lec.dayName, lectureTitle: lec.title, survived: why === 'bell',
@@ -209,13 +213,14 @@ export class Game {
       case 'question': void this.question(ev.fact, ev.heard); break;
       case 'prof': this.prof.setState(ev.state); if (ev.state === 'turning') a.play('suspicion', 0.6); if (ev.state === 'writing') a.play('chalk', 0.5); break;
       case 'cramp': a.play('cramp'); break;
-      case 'headBang': a.play('headBang'); this.shake = 1; ui.toast('Forehead, meet desk.', 'bad'); break;
+      case 'headBang': a.play('headBang'); this.shake = 1; this.hitStop = 0.12; this.muffle = 0.3; ui.toast('Forehead, meet desk.', 'bad'); break;
       case 'microsleep': ui.toast('Your body has made a decision.', 'bad'); break;
       case 'slap':
-        a.play('slap', ev.ghost ? 0.35 : 1); this.shake = Math.max(this.shake, 0.7); this.e.flash = ev.ghost ? 0.15 : 0.55;
+        a.play('slap', ev.ghost ? 0.35 : 1); this.shake = Math.max(this.shake, 0.7); this.e.flash = ev.ghost ? 0.15 : 0.55; if (!ev.ghost) { this.hitStop = 0.09; this.muffle = 0.25; }
         if (ev.ghost) ui.toast('Your hand goes straight through your face.', 'info'); else if (ev.seen) ui.toast('He saw that.', 'bad');
         break;
-      case 'asleep': a.setDrowsy(1); a.ambience('dream', this.lecture.id); a.play('snore', 0.35); this.dreamTalk = 3; this.input.clear(); break;
+      case 'asleep': a.setDrowsy(1); a.ambience('dream', this.lecture.id); a.play('snore', 0.35); this.dreamTalk = 5; this.input.clear(); if (!this.saidDoor) { this.saidDoor = true; ui.toast('You fell asleep. Walk to the light. Find the door.', 'info'); } break;
+      case 'blindSide': ui.toast(ev.needs === 'BOTH' ? 'He is right in front of you. Both eyes open.' : `He can only see your ${ev.needs} eye. Open that one.`, 'bad'); break;
       case 'realWake':
         a.setDrowsy(0); a.ambience('classroom', this.lecture.id); a.play(ev.how === 'elbow' ? 'elbow' : 'realWake'); a.play('gasp', 0.8);
         this.e.flash = 1; this.shake = 0.6; this.setAnomaly(null); this.mateNudge = ev.how === 'elbow' ? 1.6 : 0;
@@ -223,12 +228,20 @@ export class Game {
         this.dream.enter(this.lecture.id, clamp01(0.2 + sim.dreams * 0.22), ++this.dreamSeed); break;
       case 'fakeWake':
         a.setDrowsy(0.12); a.ambience('classroom', this.lecture.id); a.play('fakeWake'); a.play('gasp', 0.8); this.e.flash = 1; this.shake = 0.6;
-        this.setAnomaly(ANOMALIES[(this.dreamSeed + sim.dreams) % ANOMALIES.length]); this.input.clear();
+        this.setAnomaly(sim.dreams === 2 ? 'studentsFacingYou' : ANOMALIES[(this.dreamSeed + sim.dreams) % ANOMALIES.length]); this.input.clear();
         this.dream.enter(this.lecture.id, clamp01(0.3 + sim.dreams * 0.2), ++this.dreamSeed); break;
       case 'sinkBack': a.setDrowsy(1); a.ambience('dream', this.lecture.id); this.setAnomaly(null); ui.toast('You never woke up.', 'bad'); break;
-      case 'busted': this.frozen = true; a.stopVoice(); a.say('out', 'Get out.', 1.5); a.play('caught'); this.prof.setState('angry'); ui.toast('GET OUT.', 'bad'); setTimeout(() => this.lecturePromise?.('busted'), 2600); break;
+      case 'busted': this.frozen = true; a.stopVoice(); a.say('out', 'Get out.', 1.5); a.play('caught'); this.prof.setState('angry'); ui.toast('GET OUT. Space: pretend that never happened.', 'bad'); this.offerRetry(); break;
       case 'bell': this.frozen = true; a.play('bell'); ui.toast('The bell. You lived.', 'good'); setTimeout(() => this.lecturePromise?.('bell'), 1700); break;
     }
+  }
+
+  /** Failure should cost a second, not a menu. */
+  private offerRetry() {
+    const done = (why: 'retry' | 'busted') => { removeEventListener('keydown', key); clearTimeout(timer); this.lecturePromise?.(why); };
+    const key = (e: KeyboardEvent) => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); done('retry'); } };
+    const timer = setTimeout(() => done('busted'), 4200);
+    setTimeout(() => addEventListener('keydown', key), 350);
   }
 
   private async question(fact: Lecture['facts'][number], heard: number) {
@@ -236,7 +249,10 @@ export class Game {
     this.frozen = true; this.prof.setState('asking'); this.audio.stopVoice();
     this.audio.say('attention', 'You. Third bench. Stand up.', 2.4); this.audio.play('gasp');
     const answer = await this.ui.ask({ fact, heard, seconds: 20 });
-    let j: Judgement = await this.ai.judge({ fact, answer, heard, lies: this.lies, context: 'class' });
+    this.ui.toast('He is considering this.', 'info'); this.audio.play('chalk', 0.4);
+    const still = setTimeout(() => this.ui.toast('He is still considering this.', 'info'), 2200);
+    let [j]: [Judgement, unknown] = await Promise.all([this.ai.judge({ fact, answer, heard, lies: this.lies, context: 'class' }), new Promise((r) => setTimeout(r, 900))]);
+    clearTimeout(still);
     // A night of reels makes you strangely convincing.
     if (j.verdict === 'caught' && j.score > 0.2 && answer.trim().length > 12 && this.charm >= 2) j = { ...j, verdict: 'bluff' };
     if (j.verdict === 'bluff' || j.verdict === 'caught') { if (answer.trim()) this.lies.push(`${fact.question} "${answer.trim().slice(0, 90)}"`); if (this.lies.length > 6) this.lies.shift(); }
@@ -282,7 +298,9 @@ export class Game {
     const real = Math.min(0.25, (now - this.last) / 1000); this.last = now;
     const dt = Math.min(0.05, real); this.time += dt;
     const sim = this.sim, e = this.e;
-    if (sim && this.scene === 'lecture' && !this.frozen) {
+    this.hitStop = Math.max(0, this.hitStop - real); this.muffle = Math.max(0, this.muffle - real);
+    if (sim && this.scene === 'lecture' && !this.frozen && this.hitStop <= 0) {
+      if (!this.saidNeck && sim.t > 12 && sim.mode === 'class') { this.saidNeck = true; this.ui.toast('Your head is heavy. Tap W or O to hold it up.', 'info'); }
       const eyes = this.webcamOn ? this.eyes.read() : null;
       sim.step(dt, this.input.sim(sim.mode === 'dream' ? null : eyes));
       for (const ev of sim.drain()) this.onEvent(ev);
@@ -319,7 +337,7 @@ export class Game {
       e.sleep = damp(e.sleep, asleep ? 0 : sim.sleep, 2, dt);
       e.danger = damp(e.danger, asleep ? sim.suspicion * 0.5 : Math.max(0, sim.suspicion - 0.35) * 1.4, 4, dt);
       e.title = 0; e.cold = damp(e.cold, 0, 3, dt);
-      this.audio.setDrowsy(asleep ? 1 : sim.mode === 'fakeWake' ? 0.12 : clamp01(1 - Math.max(sim.lid.L, sim.lid.R) * 2.2) * 0.8 + sim.sleep * 0.12);
+      this.audio.setDrowsy(asleep || this.muffle > 0 ? 1 : sim.mode === 'fakeWake' ? 0.12 : clamp01(1 - Math.max(sim.lid.L, sim.lid.R) * 2.2) * 0.8 + sim.sleep * 0.12);
     } else {
       const title = this.scene === 'title', breath = Math.sin(this.time * 0.55) * 0.5 + 0.5;
       e.lidL = damp(e.lidL, title ? 0 : 1, 3, dt); e.lidR = damp(e.lidR, title ? 0.86 + breath * 0.14 : 1, 3, dt);
@@ -363,7 +381,7 @@ export class Game {
     }
   }
 
-  private hud: HudState = { lidL: 1, lidR: 1, strainL: 0, strainR: 0, crampL: false, crampR: false, neck: 0, sleepiness: 0, suspicion: 0, slapReady: 1, timeLeft: 0, progress: 0, profState: 'lecturing', caption: '', heardNow: 1, notes: [], mode: 'class', dreamDepth: 0, doorBearing: 0, doorDistance: 0, day: 1 };
+  private hud: HudState = { lidL: 1, lidR: 1, strainL: 0, strainR: 0, crampL: false, crampR: false, neck: 0, sleepiness: 0, suspicion: 0, slapReady: 1, timeLeft: 0, progress: 0, profState: 'lecturing', caption: '', heardNow: 1, notes: [], mode: 'class', dreamDepth: 0, doorBearing: 0, doorDistance: 0, day: 1, reveal: { neck: true, slap: true, notes: true } };
   private updateHud() {
     const s = this.sim; if (!s || this.scene !== 'lecture') return;
     const h = this.hud;
@@ -371,6 +389,8 @@ export class Game {
     h.neck = s.neck; h.sleepiness = s.sleep; h.suspicion = s.suspicion; h.slapReady = s.slapReady; h.timeLeft = s.timeLeft; h.progress = s.progress;
     h.profState = s.prof.state; h.caption = this.ui.settings.captions ? s.fact?.line ?? '' : ''; h.heardNow = s.heardNow; h.notes = s.notes; h.mode = s.mode;
     h.dreamDepth = s.dreamDepth; h.doorBearing = this.dream.doorBearing(); h.doorDistance = this.dream.doorDistance(); h.day = this.lecture.day;
+    const first = this.lecture.day === 1;
+    h.reveal.neck = !first || s.t > 11.5; h.reveal.slap ||= !first || s.sleep > 0.62 || s.t > 24; h.reveal.notes = !first || s.factIndex > 0 || s.t > 6;
     this.ui.hud(h);
   }
 

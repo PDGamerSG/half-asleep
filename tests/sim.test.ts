@@ -53,5 +53,25 @@ describe('lecture balance', () => {
     s.mode = 'dream'; s.dreams = 2; s.throughDoor(); expect(s.mode).toBe('fakeWake');
     s.spotAnomaly(); expect(s.mode).toBe('class');
   });
+  it('shows the split screen to someone who just holds both keys on Monday', () => {
+    const s = new LectureSim({ day: 1, lecture: lectureForDay(1), night: night(1), seed: 3, mateHelps: true, tutorial: true });
+    let split = 0;
+    for (let i = 0; i < 60 * 20; i++) { s.step(1 / 60, { ...idle, q: true, p: true }); if ((s.lid.L < 0.15) !== (s.lid.R < 0.15)) split += 1 / 60; }
+    expect(split).toBeGreaterThan(4);
+  });
+  it('always gets its question in, even if you slept through the cue', () => {
+    let asked = 0;
+    for (let seed = 0; seed < 30; seed++) {
+      const s = new LectureSim({ day: 1, lecture: lectureForDay(1), night: night(1), seed, mateHelps: true, tutorial: true });
+      let dream = 0, q = 0;
+      while (!s.over) {
+        s.step(1 / 60, { ...idle, ...masher(s) });
+        dream = s.mode === 'dream' ? dream + 1 / 60 : 0; if (dream > 8) s.throughDoor(); if (s.mode === 'fakeWake') s.spotAnomaly();
+        for (const e of s.drain()) if (e.type === 'question') { q++; s.applyJudgement({ score: 0, verdict: 'bluff', reply: '', source: 'rules' }); }
+      }
+      if (q) asked++;
+    }
+    expect(asked).toBeGreaterThanOrEqual(28);
+  });
   it('is deterministic for a seed', () => { expect(run(2, 1, skilled, 9)).toEqual(run(2, 1, skilled, 9)); });
 });
