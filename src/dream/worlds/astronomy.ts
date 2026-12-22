@@ -12,7 +12,7 @@ vec3 stars(vec3 d){
     float s = i == 0 ? 46.0 : (i == 1 ? 95.0 : 170.0);
     vec3 p = d*s, id = floor(p), f = fract(p) - 0.5;
     float h = hash13(id + float(i)*17.0);
-    if (h > (i == 0 ? 0.965 : 0.935)) {
+    if (h > (i == 0 ? 0.955 : 0.915)) {
       vec3 o = vec3(fract(h*913.0), fract(h*517.0), fract(h*271.0)) - 0.5;
       float r = length(f - o*0.55);
       float tw = 0.65 + 0.35*sin(uTime*(0.6 + fract(h*77.0)*1.8) + h*400.0);
@@ -127,8 +127,8 @@ export function astronomy(ctx: Ctx): World {
   add(chair(), [
     { p: [8.6, -0.25, -17], r: [0.3, 2.4, 0.25], s: 1.8 }, { p: [-6.2, -0.3, -20], r: [-0.3, 0.6, 0.4], s: 1.8 }, { p: [-24, -0.4, -14], r: [0.4, 1, 0.2], s: 2.2 }, { p: [22, -0.4, 15], r: [0.3, 3, 0.3], s: 2 }, { p: [-20, -0.4, 6], r: [0.2, 2, -0.4], s: 2 },
   ]);
-  add(clock(0xffe8c4, 0xa8683a, 0.05), [{ p: [-31, 2.2, -47], r: [-0.18, 0.5, 0.3], s: 8.5 }, { p: [40, 1.4, 16], r: [-0.2, -1.8, -0.2], s: 6 }]);
-  colliders.push({ x: -31, z: -47, r: 8 });
+  add(clock(0xffe8c4, 0xa8683a, 0.05), [{ p: [-43, 2.2, -46], r: [-0.18, 0.5, 0.3], s: 8.5 }, { p: [40, 1.4, 16], r: [-0.2, -1.8, -0.2], s: 6 }]);
+  colliders.push({ x: -43, z: -46, r: 8 });
   const cols = [0xe0312b, 0x2f8f74, 0x6a4bd8, 0xffb648, 0x1f7fd1], raft: Inst[] = [];
   for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = 7 + r() * 34; raft.push({ p: [Math.cos(a) * d, -0.12, Math.sin(a) * d], r: [(r() - 0.5) * 0.14, r() * 6.28, (r() - 0.5) * 0.14], s: 1 + r() * 1.1, tint: cols[i % 5], anim: [r() * 6, 0, 0.03, 0] }); }
   add(textbook(), raft);
@@ -165,7 +165,7 @@ export function astronomy(ctx: Ctx): World {
   const cg = constellation();
   for (const mir of [false, true]) {
     const m = new THREE.Mesh(cg, glowMaterial(u, fv(mir), ff(mir ? '0.42' : '1.0')));
-    m.position.set(-128, 104, -190); m.lookAt(0, 0, 0); m.scale.setScalar(58); m.frustumCulled = false; m.renderOrder = 55;
+    m.position.set(-118, 92, -200); m.lookAt(0, 0, 0); m.scale.setScalar(53); m.frustumCulled = false; m.renderOrder = 55;
     group.add(m);
   }
   void paint;

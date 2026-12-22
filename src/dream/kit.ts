@@ -242,6 +242,8 @@ export function clock(face = 0xfff6e0, rim = 0xd98b3a, emi = 0.0): THREE.BufferG
 }
 /** Pillow with pinched corners and a piped seam, about 1 x 0.4 x 0.7. White so instances tint it. */
 export function pillow(): THREE.BufferGeometry {
+  // Sides pulled in, corners rounded off.
+  const out = (t: number) => 1 - 0.09 * (1 - t * t) - 0.13 * Math.pow(Math.abs(t), 7);
   const n = 14, side = (dir: number): THREE.BufferGeometry => {
     const g = new THREE.PlaneGeometry(2, 2, n, n).rotateX(-Math.PI / 2 * dir), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -249,7 +251,7 @@ export function pillow(): THREE.BufferGeometry {
       const u = Math.sin(p.getX(i) * Math.PI / 2), v = Math.sin(p.getZ(i) * Math.PI / 2);
       const e = Math.max(0, (1 - u * u) * (1 - v * v));
       const crease = 0.018 * Math.sin(u * 9 + v * 4) * Math.pow(1 - e, 3) * Math.pow(e, 0.3);
-      p.setXYZ(i, u * (1 - 0.13 * (1 - v * v)) * 0.55, dir * (0.27 * Math.pow(e, 0.42) + crease), v * (1 - 0.13 * (1 - u * u)) * 0.38);
+      p.setXYZ(i, u * out(v) * 0.55, dir * (0.33 * Math.pow(e, 0.36) + crease), v * out(u) * 0.38);
     }
     g.computeVertexNormals();
     return paint(g, 0xffffff);
@@ -257,7 +259,7 @@ export function pillow(): THREE.BufferGeometry {
   const rim: THREE.Vector3[] = [];
   for (let k = 0; k < 4; k++) for (let i = 0; i < 8; i++) {
     const t = -1 + i / 4, [u, v] = [[t, -1], [1, t], [-t, 1], [-1, -t]][k];
-    rim.push(new THREE.Vector3(u * (1 - 0.13 * (1 - v * v)) * 0.555, 0, v * (1 - 0.13 * (1 - u * u)) * 0.385));
+    rim.push(new THREE.Vector3(u * out(v) * 0.555, 0, v * out(u) * 0.385));
   }
   return merge([side(1), side(-1), paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim, true), 48, 0.014, 5, true), 0xffffff, { emi: 0.22 })]);
 }

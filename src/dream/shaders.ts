@@ -144,9 +144,9 @@ void main(){
     vec2 q2 = vW.xz * 0.083 - uTime*vec2(0.002, 0.001);
     float c0 = texture2D(uNoise, q2).b, cx = texture2D(uNoise, q2 + vec2(0.008, 0.0)).b, cz = texture2D(uNoise, q2 + vec2(0.0, 0.008)).b;
     float near = 1.0 - smoothstep(20.0, 160.0, dist);
-    N = normalize(N + vec3(b0 - bx, 0.0, b0 - bz) * 3.2 + vec3(c0 - cx, 0.0, c0 - cz) * 1.4 * near);
+    N = normalize(N + vec3(b0 - bx, 0.0, b0 - bz) * 6.5 + vec3(c0 - cx, 0.0, c0 - cz) * 3.4 * near);
     float puff = b0*0.7 + c0*0.3*near + 0.15;
-    alb *= mix(vec3(0.34, 0.24, 0.78), vec3(1.0, 0.80, 0.78), smoothstep(0.22, 0.95, puff));
+    alb *= mix(vec3(0.20, 0.12, 0.66), vec3(1.0, 0.82, 0.80), smoothstep(0.30, 0.98, puff));
     trans = smoothstep(0.35, 1.0, puff);
   #elif defined(DUNE)
     vec2 q = vW.xz;
@@ -168,14 +168,14 @@ void main(){
     float pick = hash13(vec3(id, 3.0));
     vec3 cloth = mix(vec3(0.10, 0.13, 0.52), vec3(0.06, 0.36, 0.56), step(0.5, pick));
     cloth = mix(cloth, vec3(0.42, 0.10, 0.52), step(0.8, pick));
-    alb *= cloth * (0.35 + 0.9*smoothstep(0.0, 0.22, edge));
+    alb *= cloth * (0.12 + 0.62*smoothstep(0.0, 0.26, edge));
     float along = e.x < e.y ? g.y : g.x;
     float st = smoothstep(0.03, 0.012, abs(edge - 0.045)) * step(0.42, fract(along*7.0));
     float near = 1.0 - smoothstep(12.0, 46.0, dist);
     float run = texture2D(uNoise, vW.xz*0.011 + uTime*0.012).r;
-    glow += vec3(0.1, 0.95, 0.9) * st * near * (0.35 + 3.2*smoothstep(0.52, 0.78, run));
+    glow += vec3(0.1, 0.95, 0.9) * st * near * (0.16 + 2.6*smoothstep(0.50, 0.74, run));
     float ca = texture2D(uNoise, vW.xz*0.06 + uTime*0.012).b * texture2D(uNoise, vW.zx*0.047 - uTime*0.01).b;
-    glow += vec3(0.1, 0.55, 0.75) * alb * pow(ca*1.45, 3.0) * 2.2;
+    glow += vec3(0.1, 0.55, 0.75) * alb * pow(ca*1.45, 3.0) * 5.0;
   #else
     vec3 an = abs(vN);
     vec2 uvg = an.y > 0.6 ? vL.xz : (an.x > an.z ? vL.zy : vL.xy);
@@ -309,7 +309,7 @@ void main(){
   vec2 a = normalize(V.xz + 1e-4), b = normalize(vN.xz + 1e-4);
   float core = pow(abs(dot(a, b)), 3.0);
   float n = texture2D(uNoise, vec2(vW.x*0.03 + vW.z*0.02, vW.y*0.015 - uTime*0.02)).r;
-  float k = core * pow(1.0 - vH, 1.6) * smoothstep(0.0, 0.015, vH) * (0.6 + 0.8*n) * uBeamK;
+  float k = core * pow(1.0 - vH, 1.6) * smoothstep(0.02, 0.05, vH) * (0.6 + 0.8*n) * uBeamK;
   k *= smoothstep(0.5, 5.0, distance(cameraPosition.xz, vW.xz));
   gl_FragColor = vec4(uBeam * k, 1.0);
 }`;

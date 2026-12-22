@@ -129,14 +129,14 @@ export function biology(ctx: Ctx): World {
   // Pillow coral.
   const P: Inst[] = [], tints = [0xff6fa8, 0xffa07a, 0xb48cff, 0x5fe0e6, 0xffd98a, 0x7f9cff];
   const cluster = (x: number, z: number, s: number) => {
-    const g = height(x, z), k = Math.floor(r() * 6), n = 7 + Math.floor(r() * 5);
+    const g = height(x, z), k = Math.floor(r() * 6), n = 4 + Math.floor(r() * 4);
     let y = g + 0.1 * s;
     for (let i = 0; i < n; i++) {
-      const f = 1 - i / (n * 1.25), sz = s * (0.75 + f * 0.7);
-      P.push({ p: [x + (r() - 0.5) * 0.5 * s, y, z + (r() - 0.5) * 0.5 * s], r: [(r() - 0.5) * 0.45, r() * 6.28, (r() - 0.5) * 0.45], s: sz * 1.5, tint: tints[(k + (i % 3 ? 0 : 1)) % 6], k: 0.75 + r() * 0.3 });
-      y += 0.36 * sz;
+      const f = 1 - i / (n * 1.1), sz = s * (0.5 + f * 1.1);
+      P.push({ p: [x + (r() - 0.5) * 0.5 * s, y, z + (r() - 0.5) * 0.5 * s], r: [(r() - 0.5) * 0.45, r() * 6.28, (r() - 0.5) * 0.45], s: sz * 1.5, tint: tints[(k + i) % 6], k: 0.8 + r() * 0.3 });
+      y += 0.62 * sz;
     }
-    for (let i = 0; i < 5; i++) { const a = r() * 6.28, d = s * (1.1 + r() * 0.8), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; P.push({ p: [px, height(px, pz) + 0.2 * s, pz], r: [(r() - 0.5) * 1.1, r() * 6.28, (r() - 0.5) * 0.9], s: s * (0.9 + r() * 0.6), tint: tints[(k + 1 + i) % 6], k: 0.8 }); }
+    for (let i = 0; i < 7; i++) { const a = r() * 6.28, d = s * (1.1 + r() * 0.8), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; P.push({ p: [px, height(px, pz) + 0.2 * s, pz], r: [(r() - 0.5) * 1.1, r() * 6.28, (r() - 0.5) * 0.9], s: s * (0.9 + r() * 0.6), tint: tints[(k + 1 + i) % 6], k: 0.8 }); }
     colliders.push({ x, z, r: s * 1.25 });
   };
   for (const [x, z, s] of [[-8.5, -9, 1.1], [11.5, -13, 1.5], [-17, -19, 2.2], [3.5, -8, 0.7], [21, -22, 3.4], [-24, -4, 2.4], [16, 2, 1.9], [-12, 11, 2], [8, 14, 1.8], [-27, -32, 4], [32, 8, 3], [24, 25, 2.8], [-26, 22, 3], [2, 31, 3], [12, -40, 4.2]]) cluster(x, z, s);
@@ -203,8 +203,8 @@ export function biology(ctx: Ctx): World {
     group, colliders, height,
     shadow: { half: 48, skip: [sky, haze, shafts, dol, calf, bed, kelp, jelly, board] },
     mood: {
-      zen: 0x0c5fb0, mid: 0x0a2a86, hor: 0x1b3fb0, nad: 0x120f4a, sun: 0x28c8f0, sunDir: [0.16, 0.9, -0.42], sunK: [5, 0.3],
-      key: 0xb8f0ff, keyK: 1.25, ambUp: 0x5a78d8, ambDn: 0xa03fc0, ambK: 0.5, rim: 0x55e8ff,
+      zen: 0x0a4a9a, mid: 0x07186a, hor: 0x10309a, nad: 0x120f4a, sun: 0x28c8f0, sunDir: [0.16, 0.9, -0.42], sunK: [5, 0.3],
+      key: 0xb8f0ff, keyK: 1.25, ambUp: 0x5a78d8, ambDn: 0xa03fc0, ambK: 0.42, rim: 0x55e8ff,
       shade: [0.5, 2.4, 1.5, 0.16], fog: [0.0088, 0.95, 0, 0.1],
       dust: { col: 0x9ff4ff, k: 1.3, size: 0.026, vel: [0.08, 0.14, 0.05] },
     },

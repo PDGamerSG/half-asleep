@@ -22,17 +22,17 @@ vec3 sky(vec3 d){
   vec3 c = skyBase(d);
   float s = dot(d, uSunDir);
   float ang = acos(clamp(s, -1.0, 1.0));
-  c += vec3(1.0, 0.72, 0.42) * smoothstep(0.128, 0.118, ang) * (1.5 + 0.8*smoothstep(-0.1, 0.12, d.y - uSunDir.y));
+  c += vec3(1.0, 0.72, 0.42) * smoothstep(0.176, 0.168, ang) * mix(vec3(1.1, 0.35, 0.22), vec3(1.7, 1.25, 0.8), smoothstep(-0.14, 0.14, d.y - uSunDir.y));
   float hy = max(d.y, 0.0) + 0.12;
   vec2 cu = d.xz / hy;
   float ci = textureLod(uNoise, cu*vec2(0.035, 0.11) + uTime*0.0011, 0.0).r;
   float ci2 = textureLod(uNoise, cu*vec2(0.09, 0.2) - uTime*0.0008, 0.0).g;
   float cir = smoothstep(0.5, 0.86, ci*0.72 + ci2*0.34) * smoothstep(0.05, 0.3, d.y);
-  c = mix(c, mix(vec3(1.0, 0.42, 0.46), vec3(1.25, 0.72, 0.5), smoothstep(0.2, 1.0, s)), cir*0.62);
+  c = mix(c, mix(vec3(1.0, 0.42, 0.46), vec3(1.25, 0.72, 0.5), smoothstep(0.2, 1.0, s)), cir*0.4);
   float st = hash13(floor(d*190.0));
   c += vec3(1.0, 0.9, 1.0) * step(0.9982, st) * smoothstep(0.42, 0.85, d.y) * 0.9;
-  vec4 b = bank(d, 2.0, 0.13, 0.03, 0.27, vec3(1.0, 0.44, 0.44), vec3(0.42, 0.19, 0.66)); c = mix(c, b.rgb, b.a*0.8);
-  b = bank(d, 3.0, 0.57, 0.01, 0.15, vec3(1.15, 0.56, 0.42), vec3(0.50, 0.22, 0.68)); c = mix(c, b.rgb, b.a*0.92);
+  vec4 b = bank(d, 2.0, 0.13, 0.02, 0.22, vec3(1.0, 0.44, 0.44), vec3(0.42, 0.19, 0.66)); c = mix(c, b.rgb, b.a*0.8);
+  b = bank(d, 3.0, 0.57, 0.0, 0.11, vec3(1.15, 0.56, 0.42), vec3(0.50, 0.22, 0.68)); c = mix(c, b.rgb, b.a*0.92);
   return c;
 }`;
 
@@ -43,8 +43,8 @@ export function physics(ctx: Ctx): World {
   const height = (x: number, z: number): number => {
     const d = Math.hypot(x, z);
     const b = noise.at(2, x / 95 + 0.2, z / 95), b2 = noise.at(2, x / 34, z / 34 + 0.4), big = noise.at(0, x / 700 + 0.1, z / 700 + 0.3);
-    const near = (b - 0.5) * 2.2 + (b2 - 0.5) * 1.5;
-    const mid = ss(34, 90, d) * ((b - 0.35) * 9 + (b2 - 0.4) * 5);
+    const near = (b - 0.5) * 2.4 + (b2 - 0.5) * 2.6;
+    const mid = ss(26, 90, d) * ((b - 0.35) * 10 + (b2 - 0.4) * 9);
     const far = ss(90, 330, d) * (Math.pow(big, 2.4) * 46 + noise.at(2, x / 420, z / 420 + 0.6) * 24);
     return near * (0.45 + 0.55 * ss(4, 20, d)) + mid + far - ss(420, 620, d) * 30;
   };
@@ -105,8 +105,8 @@ export function physics(ctx: Ctx): World {
   return {
     group, colliders: [],
     mood: {
-      zen: 0x1c10a0, mid: 0x8a34c4, hor: 0xff6a4c, nad: 0x5a34b8, sun: 0xff8a3a, sunDir: [0.33, 0.1, -1], sunK: [7, 0.42],
-      key: 0xff9458, keyK: 1.45, keyDir: [0.45, 0.42, -0.8], ambUp: 0x6a4be8, ambDn: 0xf0607c, ambK: 0.55, rim: 0xffb27a,
+      zen: 0x1c10a0, mid: 0x8a34c4, hor: 0xff6a4c, nad: 0x5a34b8, sun: 0xff8a3a, sunDir: [0.27, 0.17, -1], sunK: [7, 0.42],
+      key: 0xffa060, keyK: 1.7, keyDir: [0.45, 0.42, -0.8], ambUp: 0x6a4be8, ambDn: 0xf0607c, ambK: 0.55, rim: 0xffb27a,
       shade: [0.35, 2.6, 1.3, 0.2], fog: [0.0042, 0.96, 0, 0.16],
       dust: { col: 0xffd2a0, k: 1.5, size: 0.028, vel: [0.12, 0.16, 0.05] },
     },

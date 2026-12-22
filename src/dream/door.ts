@@ -29,7 +29,7 @@ export function makeDoor(u: Uniforms, mats: Materials): Door {
   const leafG = merge(L);
   const light = paint(new THREE.PlaneGeometry(1.03, 2.24), 0xffe9bf, { emi: 1 });
   place(light, 0, 1.13, -0.06);
-  const lightM = new THREE.MeshBasicMaterial({ color: new THREE.Color(5.2, 4.3, 2.9), side: THREE.DoubleSide, fog: false });
+  const lightM = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.6, 2.9, 1.9), side: THREE.DoubleSide, fog: false });
 
   const build = (mir: boolean) => {
     const g = new THREE.Group(), m = mats.get('solid', { fog: 0.4, mirror: mir });
@@ -44,10 +44,10 @@ export function makeDoor(u: Uniforms, mats: Materials): Door {
   const main = build(false), mir = build(true);
   mir.g.visible = false;
 
-  const beamMat = glowMaterial(u, BEAM_VERT, BEAM_FRAG, { uBeam: { value: new THREE.Color(1, 0.84, 0.58) }, uBeamK: { value: 1.1 } });
+  const beamMat = glowMaterial(u, BEAM_VERT, BEAM_FRAG, { uBeam: { value: new THREE.Color(1, 0.72, 0.36) }, uBeamK: { value: 0.42 } });
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 0.62, 95, 28, 1, true).translate(0, 47.5, 0), beamMat);
   const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.2, 95, 16, 1, true).translate(0, 47.5, 0), beamMat);
-  const beamDn = new THREE.Mesh(beam.geometry, glowMaterial(u, BEAM_VERT, BEAM_FRAG, { uBeam: { value: new THREE.Color(0.4, 0.36, 0.34) }, uBeamK: { value: 1.1 } }));
+  const beamDn = new THREE.Mesh(beam.geometry, glowMaterial(u, BEAM_VERT, BEAM_FRAG, { uBeam: { value: new THREE.Color(0.4, 0.33, 0.25) }, uBeamK: { value: 0.4 } }));
   beamDn.scale.y = -1; beamDn.visible = false;
 
   const haloK = { value: 1 };
@@ -69,7 +69,7 @@ export function makeDoor(u: Uniforms, mats: Materials): Door {
     set(open, time) {
       const a = -(0.13 + open * 1.0 + Math.sin(time * 0.9) * 0.012);
       main.leaf.rotation.y = mir.leaf.rotation.y = a;
-      haloK.value = 0.22 + open * 0.5; fanK.value = open * 0.2;
+      haloK.value = 0.12 + open * 0.42; fanK.value = open * 0.2;
       u.uDoorGlow.value = 0.34 + open * 1.3;
     },
     setMirror(on) { mir.g.visible = on; beamDn.visible = on; },
