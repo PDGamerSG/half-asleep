@@ -89,6 +89,7 @@ export const createDream: CreateDream = (renderer): DreamView => {
     for (const id of ORDER) if (worlds[id]) worlds[id].group.visible = id === current;
     applyMood(w.mood, w);
     door.setMirror(current === 'astronomy');
+    u.uWater.value = current === 'astronomy' ? 1 : 0;
   };
 
   const place = () => {
@@ -99,7 +100,7 @@ export const createDream: CreateDream = (renderer): DreamView => {
     let best = -1;
     const side = r() > 0.5 ? 1 : -1;
     for (let i = 0; i < 40; i++) {
-      const s = i % 4 === 3 ? -side : side, a = s * (0.5 + r() * 0.62);
+      const s = i % 4 === 3 ? -side : side, a = s * (0.4 + r() * 0.36);
       const x = pos.x + Math.sin(a) * dist, z = pos.z - Math.cos(a) * dist;
       let clear = 6;
       for (const c of w.colliders) {

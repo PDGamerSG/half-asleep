@@ -22,6 +22,8 @@ export function makeUniforms(noise: THREE.Texture) {
     uDoorFwd: { value: new THREE.Vector3(0, 0, 1) },
     uDoorGlow: { value: 0.3 },
     uCurl: { value: 0 },
+    /** 1: a mirror lake at y = 0 hides whatever is below it. */
+    uWater: { value: 0 },
     uShadowMat: { value: new THREE.Matrix4() },
     uShadowMap: { value: null as THREE.Texture | null },
     uShadowOn: { value: 0 },
@@ -104,7 +106,7 @@ const FRAG = /* glsl */ `
 ${SKY_GLSL}
 uniform vec3 uKeyDir, uKeyCol, uAmbUp, uAmbDn, uRimCol, uDoor, uDoorFwd;
 uniform vec4 uShade, uFog;
-uniform float uDoorGlow, uFogMul, uShadowOn;
+uniform float uDoorGlow, uFogMul, uShadowOn, uWater;
 uniform mat4 uShadowMat;
 uniform sampler2D uShadowMap;
 varying vec3 vW, vN, vCol, vMat, vL;
@@ -113,15 +115,14 @@ float shadowAt(vec3 w, vec3 n){
   if (uShadowOn < 0.5) return 1.0;
   vec3 s = (uShadowMat * vec4(w + n*0.12, 1.0)).xyz;
   if (s.x < 0.01 || s.y < 0.01 || s.x > 0.99 || s.y > 0.99 || s.z > 1.0) return 1.0;
-  float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831;
-  vec2 r = vec2(cos(a), sin(a)) * 0.0011;
-  float z = s.z - 0.0016, k = 0.0;
-  k += step(z, texture2D(uShadowMap, s.xy).r);
-  k += step(z, texture2D(uShadowMap, s.xy + r).r);
-  k += step(z, texture2D(uShadowMap, s.xy - r).r);
-  k += step(z, texture2D(uShadowMap, s.xy + vec2(-r.y, r.x)*1.8).r);
-  k += step(z, texture2D(uShadowMap, s.xy - vec2(-r.y, r.x)*1.8).r);
-  return k * 0.2;
+  // 3x3 with bilinear weights: soft edge, no dither.
+  float z = s.z - 0.0018, k = 0.0;
+  vec2 t = s.xy * 1024.0 - 0.5, f = fract(t);
+  ivec2 b = ivec2(floor(t));
+  vec3 wx = vec3(1.0 - f.x, 1.0, f.x), wy = vec3(1.0 - f.y, 1.0, f.y);
+  for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++)
+    k += wx[i] * wy[j] * step(z, texelFetch(uShadowMap, b + ivec2(i, j) - ivec2(1, 1) + ivec2(0, 0), 0).r);
+  return k * 0.25;
 }
 
 void main(){
@@ -130,6 +131,7 @@ void main(){
   #ifdef MIRROR
     cam.y = -cam.y;
   #endif
+  if (uWater > 0.5 && vW.y < 0.0) discard;
   vec3 toC = cam - vW;
   float dist = length(toC);
   vec3 V = toC / dist;
@@ -144,7 +146,7 @@ void main(){
     float near = 1.0 - smoothstep(20.0, 160.0, dist);
     N = normalize(N + vec3(b0 - bx, 0.0, b0 - bz) * 3.2 + vec3(c0 - cx, 0.0, c0 - cz) * 1.4 * near);
     float puff = b0*0.7 + c0*0.3*near + 0.15;
-    alb *= mix(vec3(0.52, 0.42, 0.86), vec3(1.0), smoothstep(0.15, 0.85, puff));
+    alb *= mix(vec3(0.34, 0.24, 0.78), vec3(1.0, 0.80, 0.78), smoothstep(0.22, 0.95, puff));
     trans = smoothstep(0.35, 1.0, puff);
   #elif defined(DUNE)
     vec2 q = vW.xz;
@@ -155,8 +157,8 @@ void main(){
     N = normalize(N + vec3(0.42, 0.0, 0.9) * cos(ph) * 0.26 * near * (0.4 + rp));
     float drift = texture2D(uNoise, q*vec2(0.016, 0.03) + vec2(uTime*0.012, 0.0)).g;
     alb *= mix(vec3(0.72, 0.55, 0.6), vec3(1.14, 1.06, 0.95), warp*0.6 + drift*0.5);
-    float sp = hash13(floor(vec3(q*34.0, 1.0)));
-    glow += uKeyCol * step(0.9965, sp) * near * 0.7 * step(0.2, dot(N, uKeyDir));
+    float sp = hash13(floor(vec3(q*90.0, 1.0)));
+    glow += uKeyCol * step(0.9975, sp) * near * near * 0.5 * step(0.2, dot(N, uKeyDir));
   #elif defined(QUILT)
     vec2 g = mat2(0.7071, -0.7071, 0.7071, 0.7071) * vW.xz * 0.42;
     vec2 id = floor(g), f = fract(g) - 0.5;
@@ -178,7 +180,7 @@ void main(){
     vec3 an = abs(vN);
     vec2 uvg = an.y > 0.6 ? vL.xz : (an.x > an.z ? vL.zy : vL.xy);
     float gr = texture2D(uNoise, uvg*vec2(0.42, 0.13)).g*0.6 + texture2D(uNoise, uvg*0.7).a*0.4;
-    alb *= 1.0 + (gr - 0.5) * uShade.w * 2.2;
+    alb *= 1.0 + (gr - 0.5) * uShade.w * 2.2 * (1.0 - smoothstep(0.35, 0.7, gloss));
   #endif
 
   #ifdef SWAY
@@ -188,7 +190,7 @@ void main(){
   #ifdef FLOW
     float run = fract(vMat.z*0.085 - uTime*0.22);
     float pulse = pow(run, 14.0) + 0.6*pow(fract(vMat.z*0.21 - uTime*0.41 + 0.4), 22.0);
-    glow += mix(vec3(0.15, 0.9, 1.0), vec3(1.0, 0.5, 0.95), 0.5 + 0.5*sin(vMat.z*0.35)) * pulse * 4.2;
+    glow += mix(vec3(0.15, 0.9, 1.0), vec3(1.0, 0.5, 0.95), 0.5 + 0.5*sin(vMat.z*0.35)) * pulse * 1.9;
   #endif
   #ifdef SWIM
     float spots = texture2D(uNoise, vL.zy*vec2(0.11, 0.16)).a;
@@ -202,7 +204,7 @@ void main(){
   vec3 col = alb * (mix(uAmbDn, uAmbUp, N.y*0.5 + 0.5) + uKeyCol * dif);
   float into = max(dot(-V, uKeyDir), 0.0);
   col += alb * uKeyCol * trans * pow(into, 3.0) * 0.55 * (0.4 + 0.6*sh);
-  float fr = pow(1.0 - max(dot(N, V), 0.0), uShade.y);
+  float fr = pow(1.0 - max(dot(N, V), 0.0), uShade.y) * (1.0 - 0.8*max(N.y, 0.0));
   col += uRimCol * fr * uShade.z * (0.35 + 0.65*into) * (0.35 + 0.65*alb) * (0.35 + 0.65*sh);
   vec3 H = normalize(V + uKeyDir);
   col += uKeyCol * gloss * sh * pow(max(dot(N, H), 0.0), mix(10.0, 110.0, gloss)) * 1.4;
@@ -216,13 +218,13 @@ void main(){
   col += vCol * emi * 3.0 + glow;
 
   float low = exp(-max(vW.y - uFog.z, 0.0) * uFog.w);
-  float f = 1.0 - exp(-pow(dist * uFog.x * uFogMul * (1.0 + 1.6*low), 1.35));
-  f = min(f, uFog.y) * (1.0 - 0.55*clamp(emi, 0.0, 1.0));
+  float fogK = 1.0 - exp(-pow(dist * uFog.x * uFogMul * (1.0 + 1.6*low), 1.35));
+  fogK = min(fogK, uFog.y) * (1.0 - 0.55*clamp(emi, 0.0, 1.0));
   vec3 fd = -V;
   #if defined(CLOUD) || defined(DUNE) || defined(QUILT)
     fd = normalize(vec3(fd.x, max(fd.y, 0.012), fd.z));
   #endif
-  col = mix(col, skyBase(fd), f);
+  col = mix(col, skyBase(fd), fogK);
   #ifdef MIRROR
     col *= vec3(0.42, 0.46, 0.6) * (0.5 + 0.5*exp(-vW.y*0.05));
   #endif

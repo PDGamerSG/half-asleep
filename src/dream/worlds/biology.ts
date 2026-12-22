@@ -14,10 +14,10 @@ vec3 sky(vec3 d){
   float r1 = textureLod(uNoise, vec2(a*0.6366 + uTime*0.003, uTime*0.004), 0.0).r;
   float r2 = textureLod(uNoise, vec2(a*1.9099 - uTime*0.005, 0.4), 0.0).g;
   float ray = smoothstep(0.42, 0.85, r1*0.6 + r2*0.5);
-  c += vec3(0.10, 0.75, 0.85) * ray * smoothstep(-0.05, 0.95, up) * 0.75;
+  c += vec3(0.10, 0.75, 0.85) * ray * smoothstep(0.05, 1.0, up) * 0.42;
   vec2 q = d.xz / (max(d.y, 0.0) + 0.25);
   float ca = textureLod(uNoise, q*0.16 + uTime*0.006, 0.0).b * textureLod(uNoise, q.yx*0.13 - uTime*0.005, 0.0).b;
-  c += vec3(0.35, 1.0, 0.95) * pow(ca*1.5, 4.0) * smoothstep(0.35, 1.0, d.y) * 1.3;
+  c += vec3(0.35, 1.0, 0.95) * pow(ca*1.5, 4.0) * smoothstep(0.35, 1.0, d.y) * 0.7;
   float az = atan(d.x, -d.z) / 6.2831853;
   float hill = 0.02 + 0.16*textureLod(uNoise, vec2(az*2.0, 0.35), 1.0).b*smoothstep(0.35, 0.7, textureLod(uNoise, vec2(az*3.0, 0.8), 2.0).r);
   c = mix(c, vec3(0.02, 0.07, 0.30), smoothstep(0.0, 0.03, hill - d.y)*0.6);
@@ -102,7 +102,7 @@ function neuron(seed: number): THREE.BufferGeometry {
   };
   tube(new THREE.Vector3(0, -0.4, 0), new THREE.Vector3(0.05, 1, 0), 4.6, 0.42, 0.24, 0, 4, 0.12);
   for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.28 + r(); tube(new THREE.Vector3(0, 0.5, 0), new THREE.Vector3(Math.cos(a), 0.1, Math.sin(a)), 2.6, 0.2, 0.05, 40, 0, -0.12); }
-  for (const t of tips) L.push(paint(ball(t.x, t.y, t.z, 0.13, 0.13, 0.13, 8), r() > 0.35 ? 0x52f0ff : 0xff7fe0, { emi: 0.85, flow: r() * 40 }));
+  for (const t of tips) L.push(paint(ball(t.x, t.y, t.z, 0.13, 0.13, 0.13, 8), r() > 0.35 ? 0x52f0ff : 0xff7fe0, { emi: 0.5, flow: r() * 40 }));
   return merge(L);
 }
 
@@ -139,12 +139,12 @@ export function biology(ctx: Ctx): World {
     for (let i = 0; i < 5; i++) { const a = r() * 6.28, d = s * (1.1 + r() * 0.8), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; P.push({ p: [px, height(px, pz) + 0.2 * s, pz], r: [(r() - 0.5) * 1.1, r() * 6.28, (r() - 0.5) * 0.9], s: s * (0.9 + r() * 0.6), tint: tints[(k + 1 + i) % 6], k: 0.8 }); }
     colliders.push({ x, z, r: s * 1.25 });
   };
-  for (const [x, z, s] of [[-7, -9, 1.5], [9, -13, 2.1], [-15, -19, 2.8], [4.5, -23, 1.9], [21, -22, 3.4], [-24, -4, 2.4], [16, 2, 1.9], [-12, 11, 2], [8, 14, 1.8], [-27, -32, 4], [32, 8, 3], [24, 25, 2.8], [-26, 22, 3], [2, 31, 3], [12, -40, 4.2]]) cluster(x, z, s);
+  for (const [x, z, s] of [[-8.5, -9, 1.1], [11.5, -13, 1.5], [-17, -19, 2.2], [3.5, -8, 0.7], [21, -22, 3.4], [-24, -4, 2.4], [16, 2, 1.9], [-12, 11, 2], [8, 14, 1.8], [-27, -32, 4], [32, 8, 3], [24, 25, 2.8], [-26, 22, 3], [2, 31, 3], [12, -40, 4.2]]) cluster(x, z, s);
   group.add(instanced(pillow(), solid, P));
 
   // Neuron trees.
   const T: Inst[][] = [[], []];
-  [[-11.5, -14, 1.25], [14, -19, 1.7], [-3.5, -31, 2], [-21, -26, 2.2], [27, -33, 2.9], [22, -6, 1.5], [-19, 5, 1.6], [12, 23, 1.7], [-33, -14, 2.7], [-8, 26, 1.8], [36, 20, 2.6], [-36, -52, 4], [48, -58, 4.6], [4, -66, 4.2]].forEach(([x, z, s], i) => {
+  [[-13.5, -14, 1.25], [17, -19, 1.7], [-5.5, -33, 2], [-21, -26, 2.2], [27, -33, 2.9], [22, -6, 1.5], [-19, 5, 1.6], [12, 23, 1.7], [-33, -14, 2.7], [-8, 26, 1.8], [36, 20, 2.6], [-36, -52, 4], [48, -58, 4.6], [4, -66, 4.2]].forEach(([x, z, s], i) => {
     T[i % 2].push({ p: [x, height(x, z), z], r: [0, r() * 6.28, 0], s }); colliders.push({ x, z, r: 0.5 * s + 0.3 });
   });
   group.add(instanced(neuron(5), mats.get('flow', { fog: 0.8 }), T[0]), instanced(neuron(9), mats.get('flow', { fog: 0.8 }), T[1]));
@@ -203,8 +203,8 @@ export function biology(ctx: Ctx): World {
     group, colliders, height,
     shadow: { half: 48, skip: [sky, haze, shafts, dol, calf, bed, kelp, jelly, board] },
     mood: {
-      zen: 0x0b4fae, mid: 0x0a3f9e, hor: 0x1a56b8, nad: 0x1a1a6a, sun: 0x3fd8ff, sunDir: [0.16, 0.9, -0.42], sunK: [3, 0.42],
-      key: 0x7fe4ff, keyK: 1.5, ambUp: 0x2f63d8, ambDn: 0x7a2fb8, ambK: 0.75, rim: 0x55e8ff,
+      zen: 0x0c5fb0, mid: 0x0a2a86, hor: 0x1b3fb0, nad: 0x120f4a, sun: 0x28c8f0, sunDir: [0.16, 0.9, -0.42], sunK: [5, 0.3],
+      key: 0xb8f0ff, keyK: 1.25, ambUp: 0x5a78d8, ambDn: 0xa03fc0, ambK: 0.5, rim: 0x55e8ff,
       shade: [0.5, 2.4, 1.5, 0.16], fog: [0.0088, 0.95, 0, 0.1],
       dust: { col: 0x9ff4ff, k: 1.3, size: 0.026, vel: [0.08, 0.14, 0.05] },
     },
@@ -212,7 +212,7 @@ export function biology(ctx: Ctx): World {
     update(_dt, time) {
       last = time;
       const a = -0.42 + (time - t0) * 0.05;
-      swim(dol, a, 25, 9.5, -2);
+      swim(dol, a, 19, 7.6, -3);
       swim(calf, a - 2.6, 19, 6.5, 0);
     },
   };

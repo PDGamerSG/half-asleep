@@ -45,7 +45,7 @@ export function physics(ctx: Ctx): World {
     const b = noise.at(2, x / 95 + 0.2, z / 95), b2 = noise.at(2, x / 34, z / 34 + 0.4), big = noise.at(0, x / 700 + 0.1, z / 700 + 0.3);
     const near = (b - 0.5) * 2.2 + (b2 - 0.5) * 1.5;
     const mid = ss(34, 90, d) * ((b - 0.35) * 9 + (b2 - 0.4) * 5);
-    const far = ss(90, 330, d) * Math.pow(big, 2.2) * 78 * (0.55 + b * 0.8);
+    const far = ss(90, 330, d) * (Math.pow(big, 2.4) * 46 + noise.at(2, x / 420, z / 420 + 0.6) * 24);
     return near * (0.45 + 0.55 * ss(4, 20, d)) + mid + far - ss(420, 620, d) * 30;
   };
   const sea = new THREE.Mesh(terrain(height, 0xffd9d2), mats.get('cloud'));
@@ -56,8 +56,8 @@ export function physics(ctx: Ctx): World {
   const fan = new THREE.Mesh(ceilingFan(), mats.get('solid', { fog: 0.2 }));
   fan.scale.setScalar(118);
   const tilt = new THREE.Group();
-  tilt.position.set(-74, 122, -210);
-  tilt.rotation.set(0.98, 0, -0.3);
+  tilt.position.set(-66, 92, -210);
+  tilt.rotation.set(0.92, 0, -0.3);
   tilt.add(fan);
   group.add(tilt);
 
@@ -86,7 +86,7 @@ export function physics(ctx: Ctx): World {
   }))));
   group.add(instanced(tiffin(), solid, ring(14, 9, 45, 2.5, 22, () => ({ r: lean(1.6), s: 1.6 + r() * 1.6, anim: [r() * 6, 0.25, 0.7, 0.01], axis: [0.3, 1, 0] }))));
   group.add(instanced(clock(), solid, [
-    { p: [30, 15, -52], r: [-0.1, -0.5, 0.2], s: 5.5, anim: [0.1, 0.03, 1.2, 0], axis: [0, 0, 1] },
+    { p: [46, 24, -52], r: [-0.1, -0.7, 0.2], s: 6, anim: [0.1, 0.03, 1.2, 0], axis: [0, 0, 1] },
     { p: [-34, 9, -38], r: [0.1, 0.8, -0.3], s: 3, anim: [2, 0.05, 0.9, 0], axis: [0, 0, 1] },
     { p: [36, 14, 34], r: [0, 3.9, 0.2], s: 4.5, anim: [3, 0.03, 1, 0], axis: [0, 0, 1] },
   ]));
@@ -100,14 +100,14 @@ export function physics(ctx: Ctx): World {
   group.add(mist(ctx, Array.from({ length: 46 }, (_, i) => {
     const a = (i / 46) * 6.283 + r() * 0.2, d = 24 + r() * 90;
     return { x: Math.cos(a) * d, z: Math.sin(a) * d, y: height(Math.cos(a) * d, Math.sin(a) * d) + 1.2, s: 9 + d * 0.16, h: 2.2 + d * 0.035 };
-  }), 0xffa39a, 0.42));
+  }), 0xf0788a, 0.4));
 
   return {
     group, colliders: [],
     mood: {
-      zen: 0x2417a0, mid: 0x9a3fc4, hor: 0xff7d5c, nad: 0x6a3fc0, sun: 0xff9a4a, sunDir: [0.33, 0.1, -1], sunK: [5, 0.55],
-      key: 0xffa468, keyK: 2.3, keyDir: [0.45, 0.42, -0.8], ambUp: 0x8a6cff, ambDn: 0xff7f90, ambK: 0.72, rim: 0xffb27a,
-      shade: [0.45, 2.6, 1.9, 0.2], fog: [0.0052, 0.96, 0, 0.12],
+      zen: 0x1c10a0, mid: 0x8a34c4, hor: 0xff6a4c, nad: 0x5a34b8, sun: 0xff8a3a, sunDir: [0.33, 0.1, -1], sunK: [7, 0.42],
+      key: 0xff9458, keyK: 1.45, keyDir: [0.45, 0.42, -0.8], ambUp: 0x6a4be8, ambDn: 0xf0607c, ambK: 0.55, rim: 0xffb27a,
+      shade: [0.35, 2.6, 1.3, 0.2], fog: [0.0042, 0.96, 0, 0.16],
       dust: { col: 0xffd2a0, k: 1.5, size: 0.028, vel: [0.12, 0.16, 0.05] },
     },
     height: (x, z) => {

@@ -25,7 +25,7 @@ vec3 sky(vec3 d){
   return c;
 }`;
 
-const STONE = 0xe08a5a, STONE2 = 0xc9683f, GOLD = 0xffc04a, GREEN = 0x2f8f74;
+const STONE = 0xf6d3ae, STONE2 = 0xe09a6e, GOLD = 0xffc04a, GREEN = 0x2f8f74;
 
 function crown(r: number): THREE.BufferGeometry {
   const L = [paint(lathe([[r, 0], [r * 1.06, 0.02], [r * 1.06, r * 0.4], [r, r * 0.42], [r * 0.94, r * 0.4], [r * 0.94, 0.0]], 28), GOLD, { gloss: 0.8, emi: 0.06 })];
@@ -44,7 +44,7 @@ function head(r: number): THREE.BufferGeometry {
   const L = [paint(ball(0, 0, 0, r * 0.86, r, r * 0.92, 24), STONE), paint(ball(0, r * 0.2, -r * 0.14, r * 0.94, r * 0.92, r * 0.92, 24), STONE2)];
   L.push(paint(ball(0, -r * 0.06, r * 0.9, r * 0.12, r * 0.2, r * 0.14, 10), STONE));
   for (const s of [-1, 1]) {
-    L.push(paint(ball(s * r * 0.34, r * 0.06, r * 0.74, r * 0.22, r * 0.13, r * 0.16, 12), 0xf0a070));
+    L.push(paint(ball(s * r * 0.34, r * 0.06, r * 0.74, r * 0.22, r * 0.13, r * 0.16, 12), 0xffdcba));
     const lash = new THREE.TorusGeometry(r * 0.2, r * 0.026, 5, 12, Math.PI).rotateZ(Math.PI).translate(s * r * 0.34, r * 0.06, r * 0.88);
     L.push(paint(lash, 0x5a2418), paint(ball(s * r * 0.86, -r * 0.05, 0, r * 0.1, r * 0.2, r * 0.13, 10), STONE));
   }
@@ -118,7 +118,7 @@ export function history(ctx: Ctx): World {
     books.push({ p: [Math.cos(a) * d, -0.3 + height(Math.cos(a) * d, TZ + Math.sin(a) * d * 0.7), TZ + Math.sin(a) * d * 0.7], r: [(r() - 0.5) * 0.6, r() * 6, (r() - 0.5) * 0.6], s: [2.6, 3, 2.6], tint: covers[i % 7] });
   }
   group.add(instanced(textbook(), solid, books));
-  const seat = new THREE.Mesh(merge([box(11.5, 1.3, 9.5, 0xc01f2c, 0, 9.3, TZ + 1.6, { r: 0.6, gloss: 0.15 }), box(9.5, 9, 1, 0xc01f2c, 0, 16.5, TZ - 2.6, { r: 0.45, gloss: 0.15 })]), solid);
+  const seat = new THREE.Mesh(merge([box(11.5, 1.3, 9.5, 0xd01526, 0, 9.3, TZ + 1.6, { r: 0.6, gloss: 0.15, emi: 0.07 }), box(9.5, 9, 1, 0xd01526, 0, 16.5, TZ - 2.6, { r: 0.45, gloss: 0.15, emi: 0.07 })]), solid);
   group.add(seat);
   const sun = new THREE.Mesh(clock(0xffe9b0, GOLD, 0.12), solid);
   sun.scale.setScalar(5.6); sun.position.set(0, 35.5, TZ - 4.4);
@@ -154,7 +154,7 @@ export function history(ctx: Ctx): World {
 
   // Copper coins.
   const coinG = () => {
-    const o = { gloss: 0.75 }, G = [paint(lathe([[0, -0.07], [0.86, -0.07], [0.88, -0.1], [0.98, -0.1], [1, -0.08], [1, 0.08], [0.98, 0.1], [0.88, 0.1], [0.86, 0.07], [0, 0.07]], 56), 0xd9682e, o)];
+    const o = { gloss: 0.75, emi: 0.05 }, G = [paint(lathe([[0, -0.07], [0.86, -0.07], [0.88, -0.1], [0.98, -0.1], [1, -0.08], [1, 0.08], [0.98, 0.1], [0.88, 0.1], [0.86, 0.07], [0, 0.07]], 56), 0xd9682e, o)];
     for (const s of [-1, 1]) {
       const f = [paint(ball(0, 0.02, 0, 0.3, 0.1, 0.36, 20), 0xf08a48, o), paint(ball(0, 0.02, 0.44, 0.44, 0.08, 0.15, 16), 0xf08a48, o)];
       for (let i = 0; i < 5; i++) f.push(place(paint(new THREE.ConeGeometry(0.07, 0.24, 4), 0xf08a48, o), (i - 2) * 0.12, 0.07, -0.43 - 0.03 * (2 - Math.abs(i - 2)), -Math.PI / 2));
@@ -182,10 +182,10 @@ export function history(ctx: Ctx): World {
 
   return {
     group, colliders, height,
-    shadow: { half: 62, skip: [sky, haze, rg, sand] },
+    shadow: { half: 62, skip: [sky, haze, rg, sand, flags] },
     mood: {
-      zen: 0x04705a, mid: 0x3fb488, hor: 0xffb04a, nad: 0xb8451f, sun: 0xffb347, sunDir: [-0.62, 0.3, -0.8], sunK: [7, 0.5],
-      key: 0xffbe74, keyK: 2.9, ambUp: 0x3f9a86, ambDn: 0xc4452a, ambK: 0.62, rim: 0xffd28a,
+      zen: 0x04705a, mid: 0x3fb488, hor: 0xffb04a, nad: 0xb8451f, sun: 0xffb347, sunDir: [-0.78, 0.42, -0.72], sunK: [7, 0.5],
+      key: 0xffbe74, keyK: 2.6, ambUp: 0x9a6a78, ambDn: 0xd8482a, ambK: 0.62, rim: 0xffd28a,
       shade: [0.12, 3, 1.3, 0.42], fog: [0.0062, 0.94, 0, 0.12],
       dust: { col: 0xffc98a, k: 1.1, size: 0.022, vel: [0.7, 0.05, 0.2] },
     },

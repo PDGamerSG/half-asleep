@@ -31,12 +31,12 @@ vec3 upper(vec3 d, float crisp){
   float n1 = textureLod(uNoise, d.xy*0.55 + d.z*0.4, 0.0).r, n2 = textureLod(uNoise, d.zy*1.3 + d.x, 0.0).g;
   float mw = exp(-band*band*16.0) * smoothstep(0.25, 0.85, n1*0.65 + n2*0.5);
   float dustl = smoothstep(0.42, 0.7, n2*0.7 + n1*0.4) * exp(-band*band*120.0);
-  c += (mix(vec3(0.16, 0.12, 0.62), vec3(0.85, 0.26, 0.62), n2) * mw * 0.95) * (1.0 - 0.75*dustl);
+  c += (mix(vec3(0.05, 0.07, 0.34), vec3(0.42, 0.12, 0.40), n2) * mw * 0.42) * (1.0 - 0.75*dustl);
   if (ang > R) {
     c += stars(d) * crisp * (0.75 + mw*1.6);
     float o = ang - R;
     float fl = textureLod(uNoise, vec2(atan(d.y - SUN.y, d.x - SUN.x)*0.6366, o*0.7 - uTime*0.006), 0.0).r;
-    c += vec3(1.0, 0.13, 0.04) * (exp(-o*8.0)*1.15 + exp(-o*30.0)*1.1*(0.4 + fl*1.3));
+    c += vec3(1.0, 0.13, 0.04) * (exp(-o*9.0)*0.42 + exp(-o*30.0)*0.8*(0.4 + fl*1.3));
   } else {
     float k = ang / R, mu = sqrt(max(1.0 - k*k, 0.0));
     vec3 t = normalize(cross(SUN, vec3(0.0, 1.0, 0.0))), b = cross(t, SUN);
@@ -45,8 +45,8 @@ vec3 upper(vec3 d, float crisp){
     float e = textureLod(uNoise, q*0.62 + a*0.35 - uTime*0.0021, 0.0).b;
     float g = textureLod(uNoise, q*1.7 + e*0.1, 0.0).g;
     float heat = mu*0.62 + a*0.34 + (1.0 - e)*0.12 + g*0.14 - 0.12;
-    vec3 s = mix(vec3(0.55, 0.012, 0.015), vec3(1.25, 0.11, 0.02), smoothstep(0.12, 0.5, heat));
-    s = mix(s, vec3(1.9, 0.52, 0.10), smoothstep(0.46, 0.94, heat));
+    vec3 s = mix(vec3(0.55, 0.012, 0.015), vec3(1.0, 0.07, 0.015), smoothstep(0.12, 0.55, heat));
+    s = mix(s, vec3(1.7, 0.36, 0.06), smoothstep(0.55, 1.08, heat));
     float spot = smoothstep(0.30, 0.16, textureLod(uNoise, q*0.31 + 0.37, 1.0).g);
     s *= 1.0 - spot*0.72;
     s += vec3(1.3, 0.24, 0.05) * smoothstep(0.90, 1.0, k) * 0.9;
@@ -144,13 +144,13 @@ export function astronomy(ctx: Ctx): World {
   add(paperPlane(), planes);
 
   // Staircase of light, climbing across the face of the sun.
-  const S: Inst[] = [], n = 64;
+  const S: Inst[] = [], n = 40;
   for (let i = 0; i < n; i++) {
-    const t = i / (n - 1), a = -0.55 + t * 1.25, d = 15 + t * 62, x = Math.sin(a) * d - 1.5, z = -Math.cos(a) * d;
+    const t = i / (n - 1), a = -0.55 + t * 1.25, d = 14 + t * 58, x = Math.sin(a) * d - 1.5, z = -Math.cos(a) * d;
     const w = 2.6 + t * 4.4;
-    S.push({ p: [x, 0.12 + Math.pow(t, 1.25) * 47, z], r: [0, -a - 0.9 + t * 0.5, 0], s: [w, 0.8 + t * 1.8, 0.5 + t * 1.25], tint: 0xffffff, k: 1 - t * 0.25, anim: [i * 0.11, 0, 0.12, 0] });
+    S.push({ p: [x, 0.12 + Math.pow(t, 1.2) * 52, z], r: [0, -a - 0.9 + t * 0.5, 0], s: [w, 0.8 + t * 2.2, 0.55 + t * 0.95], tint: 0xffffff, k: 1 - t * 0.25, anim: [i * 0.11, 0, 0.12, 0] });
   }
-  add(merge([box(1, 0.12, 1, 0xffd9a0, 0, 0, 0, { emi: 0.42, r: 0.03 }), box(1.02, 0.03, 0.06, 0xfff4dc, 0, 0.05, 0.5, { emi: 1, r: 0.01 })]), S);
+  add(merge([box(1, 0.12, 1, 0xffc880, 0, 0, 0, { emi: 0.24, r: 0.03 }), box(1.02, 0.03, 0.06, 0xfff0d0, 0, 0.05, 0.5, { emi: 0.8, r: 0.01 })]), S);
   colliders.push({ x: -9.4, z: -13, r: 1.2 });
 
   const fv = (mir: boolean) => `attribute vec2 aKind; uniform float uTime; varying vec2 vUv; varying vec2 vK; varying float vY;
@@ -160,7 +160,7 @@ export function astronomy(ctx: Ctx): World {
     void main(){ vec3 c; float tw = 0.75 + 0.25*sin(uTime*(0.8 + vK.y*1.6) + vK.y*60.0);
       if (vK.x > 0.5) { float r = length(vUv); float cr = max(0.0, 1.0 - abs(vUv.x*vUv.y)*40.0)*max(0.0, 1.0 - r);
         c = vec3(1.0, 0.93, 0.8)*(smoothstep(0.42, 0.0, r)*2.6 + cr*0.8)*tw; }
-      else c = vec3(0.5, 0.68, 1.0)*pow(1.0 - abs(vUv.y), 1.2)*0.62*(0.7 + 0.3*tw);
+      else c = vec3(0.5, 0.68, 1.0)*pow(max(0.0, 1.0 - abs(vUv.y)), 1.2)*0.5*(0.7 + 0.3*tw);
       gl_FragColor = vec4(c*${k}, 1.0); }`;
   const cg = constellation();
   for (const mir of [false, true]) {
@@ -173,7 +173,7 @@ export function astronomy(ctx: Ctx): World {
   return {
     group, colliders, height: () => 0,
     mood: {
-      zen: 0x03041c, mid: 0x0b0a3e, hor: 0x3c0f3c, nad: 0x02030f, sun: 0xff3a14, sunDir: [0.2949, 0.217, -0.9306], sunK: [4, 0.16],
+      zen: 0x02031a, mid: 0x060a34, hor: 0x1c0c3a, nad: 0x02030f, sun: 0xff3010, sunDir: [0.2949, 0.217, -0.9306], sunK: [6, 0.05],
       key: 0xff5a2c, keyK: 2.2, ambUp: 0x3a40b8, ambDn: 0x4a1238, ambK: 0.42, rim: 0xff6a38,
       shade: [0.25, 2.4, 3.2, 0.2], fog: [0.0042, 0.9, 0, 0.1],
       dust: { col: 0xffc0a0, k: 0.9, size: 0.018, vel: [0.03, 0.09, 0.02] },
