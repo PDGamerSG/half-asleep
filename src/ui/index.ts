@@ -6,8 +6,8 @@ import '@fontsource-variable/familjen-grotesk';
 import './tokens.css';
 import './hud.css';
 import './screens.css';
-import type { CreateUI, Settings } from '../contracts';
-import { h, paperGrain, wait } from './dom';
+import type { CreateUI, DayReport, Settings } from '../contracts';
+import { paperGrain, wait } from './dom';
 import { ending } from './ending';
 import { exam } from './exam';
 import { resetMetrics } from './handwriting';
@@ -16,6 +16,7 @@ import { Layer } from './layer';
 import { night } from './night';
 import { report } from './report';
 import { dayCard, howTo, pause, settingsPage, title } from './screens';
+import { Toasts } from './toasts';
 import { ask, verdict } from './viva';
 
 const STORE = 'half-asleep.settings';
@@ -34,8 +35,10 @@ export const createUI: CreateUI = (root) => {
   const settings = loadSettings();
   const listeners: ((s: Settings) => void)[] = [];
   const hud = new Hud();
-  const toasts = h('div', { class: 'toasts', 'aria-live': 'polite' });
-  root.append(hud.el, toasts);
+  const toasts = new Toasts();
+  let daily = false;
+  let yesterday: DayReport | null = null;
+  root.append(hud.el, toasts.el);
   const layer = new Layer(root, settings);
 
   const applySettings = () => {
@@ -61,23 +64,24 @@ export const createUI: CreateUI = (root) => {
     settings,
     onSettings: (cb) => { listeners.push(cb); },
     onTouchKey: (cb) => hud.onTouch(cb),
-    title: async (info) => { await fonts; return title(layer, info, () => settingsPage(layer, changed)); },
+    title: async (info) => {
+      await fonts;
+      const pick = await title(layer, info, () => settingsPage(layer, changed));
+      daily = pick === 'daily';
+      yesterday = null;
+      return pick;
+    },
     howTo: () => howTo(layer),
-    night: async (_day, dayName) => { await fonts; return night(layer, dayName); },
-    dayCard: (lecture) => dayCard(layer, lecture),
-    showHud: (on) => hud.show(on),
+    night: async (day, dayName) => { await fonts; return night(layer, day, dayName, yesterday); },
+    dayCard: (lecture) => dayCard(layer, lecture, daily),
+    showHud: (on) => { hud.show(on); if (!on) toasts.clear(); },
     hud: (state) => hud.update(state),
     ask: (q) => ask(layer, q),
     verdict: (j) => verdict(layer, j),
-    report: async (r) => { await fonts; return report(layer, r); },
+    report: async (r, canSkip) => { await fonts; yesterday = r; return report(layer, r, canSkip, daily); },
     exam: async (items, judge, notes) => { await fonts; return exam(layer, items, judge, notes); },
     ending: async (e) => { await fonts; return ending(layer, e); },
     pause: () => pause(layer, changed),
-    toast(text, tone = 'info') {
-      const el = h('p', { class: `toast ${tone}` }, text);
-      toasts.append(el);
-      while (toasts.childElementCount > 2) toasts.firstElementChild?.remove();
-      setTimeout(() => el.remove(), 1900);
-    },
+    toast: (text, tone = 'info') => toasts.add(text, tone),
   };
 };

@@ -1,6 +1,6 @@
 .ha .hud { position: absolute; inset: 0; animation: ha-fade .5s; }
 @keyframes ha-fade { from { opacity: 0; } }
-.hud-top, .hud .keys, .hud .livepage, .hud .caption { transition: opacity .7s; }
+.hud-top, .hud .keys, .hud .caption { transition: opacity .7s; }
 .hud[data-mode='dream'] :is(.hud-top, .keys, .livepage, .caption) { opacity: 0; }
 
 /* Top: a pillow, a ruler, his eye */
@@ -16,6 +16,16 @@
 .hud .marker::before { content: ''; position: absolute; left: -.28em; top: -.35em; width: .56em; height: 2.7em; background: var(--red-loud); border-radius: 2px; box-shadow: 0 0 0 2px var(--paper), 0 .2em .4em rgb(0 0 0 / .5); }
 .hud .time-tag { margin-top: .5em; padding: .05em .7em .1em; background: var(--paper); font-weight: 600; box-shadow: 0 .15em .35em rgb(0 0 0 / .35); }
 .hud .clock { font: 400 1.3em/1.2 var(--display); font-variant-numeric: tabular-nums; }
+
+/* The rule that wins lectures */
+.hud .side-rule { max-width: 11.5em; margin-top: .3em; padding: .2em .7em .3em; background: var(--paper); font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; box-shadow: 0 .15em .4em rgb(0 0 0 / .4); opacity: 0; transition: opacity .25s; }
+.hud .side-rule.on { opacity: 1; }
+
+/* Monday: one thing at a time */
+.hud .group, .hud .key-space, .hud .livepage { transition: opacity .6s, visibility 0s; }
+.hud .unseen { opacity: 0; visibility: hidden; }
+.hud .arrive { animation: ha-arrive 1s .15s cubic-bezier(.3, 1.4, .4, 1); }
+@keyframes ha-arrive { 0% { scale: 1; } 30% { scale: 1.13; rotate: -1.2deg; } 60% { scale: .98; rotate: .6deg; } 100% { scale: 1; } }
 
 /* Captions on a strip of chalkboard */
 .hud .caption { position: absolute; left: 50%; bottom: 15.4em; width: min(33em, 88vw); transform: translateX(-50%); text-align: center; font-size: 1.28em; line-height: 1.62; font-weight: 600; color: #fdf8e6; text-wrap: balance; }
@@ -70,12 +80,13 @@
 .hud .off-note { position: absolute; left: 50%; top: 27%; transform: translateX(-50%) rotate(-2deg); white-space: nowrap; font: 400 1.7em/1.2 var(--hand-font); color: #fffbe9; text-shadow: 0 0 .5em #10211f, 0 0 .2em #10211f, 0 1px 2px #10211f; opacity: 0; }
 .hud.is-off .off-note { opacity: .86; transition: opacity 2.5s; }
 
-.ha .toasts { position: absolute; left: 0; right: 0; top: 20%; display: grid; justify-items: center; gap: .6em; z-index: 3; }
-.ha .toast { font: 400 1.7em/1.1 var(--display); background: var(--paper); color: var(--ink); padding: .32em .7em .4em; box-shadow: 0 .3em .9em rgb(0 0 0 / .4); transform: rotate(-1.6deg); animation: ha-toast 1.9s both; }
-.ha .toast:nth-child(even) { transform: rotate(1.3deg); }
+.ha .toasts { position: absolute; left: 0; right: 0; top: 7.6em; display: grid; justify-items: center; gap: .55em; z-index: 1; }
+.ha .toast { font: 400 1.7em/1.1 var(--display); background: var(--paper); color: var(--ink); padding: .32em .7em .4em; box-shadow: 0 .3em .9em rgb(0 0 0 / .4); transform: rotate(-1.2deg); max-width: min(34em, 60vw); text-align: center; text-wrap: balance; animation: ha-toast .22s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+.ha .toast.long { font: 700 1.2em/1.3 var(--sans); padding: .5em .95em .6em; }
+.ha .toast.good { transform: rotate(1deg); }
 .ha .toast.bad { background: var(--red); color: #fff; }
 .ha .toast.good { background: var(--pen); color: #fff; }
-@keyframes ha-toast { 0% { opacity: 0; scale: 1.5; } 9% { opacity: 1; scale: .97; } 14%, 82% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: 0 -.5em; } }
+@keyframes ha-toast { from { opacity: 0; scale: 1.35; } }
 
 /* Touch: the same keys, where your thumbs are */
 .hud.touch .key { pointer-events: auto; touch-action: none; width: 4.7em; height: 4.9em; }
@@ -101,15 +112,19 @@
   .hud :is(.pillow, .prof-eye) { width: 4.6em; }
   .hud .hud-top .tape { font-size: .86em; padding-inline: .5em; text-align: center; }
   .hud .time-tag { font-size: .86em; white-space: nowrap; }
-  .hud .livepage { width: 17.5em; right: .8em; bottom: 19.8em; }
-  .hud .caption { bottom: auto; top: 9.4em; font-size: 1.12em; }
-  .hud .off-note { font-size: 1.35em; top: 30%; }
-  .ha .toasts { top: 27%; }
+  .hud .livepage { width: 14.2em; right: .8em; bottom: 20em; }
+  .hud .caption { bottom: auto; top: 15.2em; font-size: 1.1em; }
+  .hud .side-rule { font-size: .92em; max-width: 7.6em; padding-inline: .4em; }
+  .hud .off-note { font-size: 1.35em; top: 16.6em; }
+  .ha .toasts { top: 6.8em; gap: .4em; }
+  .ha .toast { font-size: 1.25em; max-width: 62vw; margin-right: 24vw; }
+  .ha .toast.long { font-size: 1em; }
 }
 /* Landscape phones */
 @media (max-height: 520px) {
   .hud .livepage { width: 11.5em; bottom: auto; top: 6.4em; }
   .hud .caption { bottom: 11.5em; font-size: 1em; width: 46vw; }
+  .ha .toasts { top: 5.6em; } .ha .toast { max-width: 46vw; font-size: 1.3em; } .ha .toast.long { font-size: 1em; }
   .hud .neck-art { width: 5.4em; }
   .hud .lid-eye { width: 3.2em; }
   .hud.touch .key { width: 4.4em; height: 4em; }

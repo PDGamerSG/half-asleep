@@ -15,13 +15,13 @@ export const ENDINGS: Record<EndingId, EndingCopy> = {
   },
   dean: {
     title: 'See the Dean',
-    body: ['Dear Student,', 'You were removed from a lecture this week. The professor describes the sound of your head on the desk as "percussive".', 'Kindly bring a parent. Kindly also bring the desk.'],
+    body: ['Dear Student,', 'Your professor has written to me about this week. He describes the sound of your head on the desk as "percussive".', 'Kindly bring a parent. Kindly also bring the desk.'],
     share: 'I have been asked to bring a parent.', desk: '#21463a',
   },
   scraped: {
     title: 'Passed. Technically.',
-    body: ['You passed by a margin the university is calling "a rounding decision".', 'Nobody will ever ask about this week. Do not bring it up.'],
-    share: 'I passed. We are not discussing the margin.', desk: '#6f9482',
+    body: ['You passed. When asked how, the university said "rounding".', 'Nobody will ever ask about this week. Do not bring it up.'],
+    share: 'I passed. We are not discussing how.', desk: '#6f9482',
   },
   rested: {
     title: 'Rested',

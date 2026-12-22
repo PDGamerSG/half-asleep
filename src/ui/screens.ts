@@ -31,7 +31,7 @@ export function title(layer: Layer, info: Parameters<UI['title']>[0], openSettin
     arrowNav(menu);
     const page = layer.open('title', 'Half-Asleep, main menu', [
       h('div', { class: 'title-stack' }, mark.el,
-        h('p', { class: 'title-line' }, h('span', {}, 'It is 8 AM. You slept three hours. Hold your own eyelids open.')), menu,
+        h('p', { class: 'title-line' }, h('span', {}, 'It is 8 AM. You slept two hours. Hold your own eyelids open.')), menu,
         info.best ? h('p', { class: 'best' }, h('span', {}, `Best so far: ${info.best}`)) : null),
     ], resume ?? start);
     const onKey = (e: KeyboardEvent) => {
@@ -45,6 +45,16 @@ export function title(layer: Layer, info: Parameters<UI['title']>[0], openSettin
 }
 
 const cap = (k: string) => `<span class="mini-key">${k}</span>`;
+/** Him, seen from your bench: which eye has to be open, for each place he can stand. */
+const SIDES = (() => {
+  const eye = (x: number, open: boolean) => open
+    ? `<path d="M${x - 4.6} 33q4.6 -6 9.2 0q-4.6 6 -9.2 0z" fill="#fffaf0" stroke="#17302f" stroke-width="1.6"/><circle cx="${x}" cy="33" r="1.9" fill="#17302f"/>`
+    : `<path d="M${x - 4.6} 32q4.6 5 9.2 0" fill="none" stroke="#17302f" stroke-width="1.8" stroke-linecap="round"/>`;
+  const spot = (x: number, him: number, l: boolean, r: boolean) =>
+    `<circle cx="${x + him}" cy="6" r="4" fill="#c2211c"/><path d="M${x + him - 5.5} 21v-4q0 -6 5.5 -6t5.5 6v4z" fill="#c2211c"/>${eye(x - 6, l)}${eye(x + 6, r)}`;
+  return `<svg viewBox="0 0 96 42">${spot(16, -7, true, false)}${spot(48, 0, true, true)}${spot(80, 7, false, true)}<path d="M32 4v34M64 4v34" stroke="#b4c1ea" stroke-width="1.5"/></svg>`;
+})();
+
 export async function howTo(layer: Layer): Promise<void> {
   const item = (keys: string, head: string, body: string) =>
     h('li', {}, h('div', { class: 'how-keys', html: keys }), h('div', {}, h('h3', {}, head), h('p', {}, body)));
@@ -52,7 +62,8 @@ export async function howTo(layer: Layer): Promise<void> {
     const page = layer.open('howto dim', 'How to play', [
       h('div', { class: 'sheet ruled how' }, h('h2', {}, 'How to stay awake'),
         h('ul', {},
-          item(cap('Q') + cap('P'), 'Hold up your eyelids', 'Q is the left one, P is the right one. Your fingers cramp, so take turns. Blinking is free. Naps are not.'),
+          item(cap('Q') + cap('P'), 'Hold up your eyelids', 'Q is the left one, P is the right one. Your fingers cramp, so take turns.'),
+          item(SIDES, 'He only sees the eye on his side', 'If he stands on your left, keep the left eye open. On your right, the right eye. In the middle, both. Rest the other one.'),
           item(cap('W') + cap('O'), 'Balance your head', 'Tap W to tip it left and O to tip it right. It weighs five kilos and wants the desk.'),
           item(cap('Space'), 'Slap yourself', 'Wakes you up. Everyone hears it.'),
           item('<svg viewBox="0 0 64 40"><path d="M4 8h56M4 20h56M4 32h56" stroke="#9db0e6" stroke-width="1.5"/><path d="M6 17q3-9 6 0t6 0t6 1t6 2q12 3 30 14" fill="none" stroke="#1f3fd1" stroke-width="2.4" stroke-linecap="round"/></svg>', 'Your notes are the score', 'What you hear gets written down. What you miss becomes a scribble. Friday\'s exam is on all of it.'),
@@ -72,16 +83,19 @@ const OMENS = [
   'Good for: remembering. Bad for: starting now.',
 ];
 
-export async function dayCard(layer: Layer, lec: Lecture): Promise<void> {
+export async function dayCard(layer: Layer, lec: Lecture, daily: boolean): Promise<void> {
+  const subtitle = daily ? 'You slept 0 hours. It was all reels. Stay awake until the bell.'
+    : lec.day === 1 ? 'You slept 2 hours. The rest was reels. Stay awake until the bell.' : '';
   const leaf = h('div', { class: 'leaf' },
     h('div', { class: 'leaf-top' }, h('span', {}, 'December'), h('span', {}, '8:00 AM')),
     h('div', { class: 'leaf-day' }, lec.dayName),
     h('div', { class: 'leaf-lecture' }, lec.title),
+    subtitle ? h('p', { class: 'leaf-sub' }, subtitle) : null,
     h('div', { class: 'leaf-twist' }, h('b', {}, lec.twistName), h('p', {}, lec.twistHint)),
     h('p', { class: 'leaf-omen' }, OMENS[lec.day - 1] ?? OMENS[0]));
-  const page = layer.open('daycard', `${lec.dayName}, 8 AM. ${lec.title}. ${lec.twistName}. ${lec.twistHint}`, [
+  const page = layer.open('daycard', `${lec.dayName}, 8 AM. ${lec.title}. ${subtitle} ${lec.twistName}. ${lec.twistHint}`, [
     h('div', { class: 'leaf under' }), leaf, h('div', { class: 'binding' })]);
-  await dismissed(page.el, 2300, 300);
+  await dismissed(page.el, subtitle ? 3200 : 2300, 300);
   await page.close();
 }
 

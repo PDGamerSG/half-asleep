@@ -44,6 +44,9 @@ const PROF: Record<HudState['profState'], string> = {
   writing: 'Facing the board', lecturing: 'Lecturing', turning: 'Turning round', staring: 'Looking at you', asking: 'Asking you', angry: 'Done with you',
 };
 
+/** Optional: where he stands (metres, negative is your left). With it, the HUD lights the eye he can see. */
+type HudInput = HudState & { profX?: number };
+
 interface KeyView { el: HTMLElement; shake: Writer<string>; heat: Writer<number> }
 
 export class Hud {
@@ -56,6 +59,7 @@ export class Hud {
   private lastCaption = '';
   private words: { el: HTMLElement; at: number }[] = [];
   private fakeSince = 0;
+  private readonly known = new Map<string, boolean>();
   private touch: ((key: TouchKey, down: boolean) => void)[] = [];
 
   constructor() {
@@ -98,13 +102,14 @@ export class Hud {
     const sleepText = h('span', { class: 'tape' }, 'Sleepy');
     const profEye = art(eyeSvg('ha-eye-p', '#6b4a1f', true), 'prof-eye');
     const profText = h('span', { class: 'tape' }, 'Lecturing');
+    const rule = h('span', { class: 'side-rule' }, 'He only sees the eye on his side');
     const clock = h('b', { class: 'clock' }, '0:00');
     const marker = h('i', { class: 'marker' });
     const ruler = h('div', { class: 'ruler' }, h('span', { class: 'ticks' }), marker);
     const top = h('div', { class: 'hud-top' },
       h('div', { class: 'gauge' }, pillow, sleepText),
       h('div', { class: 'gauge time' }, ruler, h('span', { class: 'time-tag' }, clock, ' until the bell')),
-      h('div', { class: 'gauge' }, profEye, profText));
+      h('div', { class: 'gauge prof' }, profEye, profText, rule));
 
     const caption = h('p', { class: 'caption' });
     const plane = art(planeSvg, 'plane');
@@ -118,6 +123,8 @@ export class Hud {
       q, w, o, p, slap,
       lidL: move(find(eyeL, '.lid')), lidR: move(find(eyeR, '.lid')),
       head: move(find(neck, '.head')), neckBad: flag(neck, 'bad'),
+      group: { neck: this.keysGroup(keys, '.neck'), slap: slap.el, notes: this.page.el },
+      rule: say(rule), ruleOn: flag(rule, 'on'), wantL: flag(q.el, 'wanted'), wantR: flag(p.el, 'wanted'),
       pushW: flag(w.el, 'wanted'), pushO: flag(o.el, 'wanted'),
       crampL: flag(q.el, 'cramped'), crampR: flag(p.el, 'cramped'),
       slapFill: move(slap.el.querySelector<HTMLElement>('.heat')!), slapReady: flag(slap.el, 'ready'),
@@ -130,6 +137,18 @@ export class Hud {
       heading: cached<number>((d) => { const l = lectureForDay(d); this.page.setHeading(d > 4 ? 'Friday: the exam' : `${l.dayName.slice(0, 3)}, ${l.title}`); }),
       blur: cached<number>((v) => { caption.dataset.blur = String(v); }),
     };
+  }
+
+  private keysGroup(keys: HTMLElement, sel: string): HTMLElement { return keys.querySelector<HTMLElement>(sel)!; }
+
+  /** Monday hands you one thing at a time. A new thing gets one small beat of attention. */
+  private reveal(which: 'neck' | 'slap' | 'notes', on: boolean): void {
+    const before = this.known.get(which);
+    if (before === on) return;
+    this.known.set(which, on);
+    const el = this.parts.group[which];
+    el.classList.toggle('unseen', !on);
+    el.classList.toggle('arrive', on && before === false);
   }
 
   show(on: boolean): void {
@@ -146,7 +165,7 @@ export class Hud {
     this.parts.caption.hidden = !text;
   }
 
-  update(st: HudState): void {
+  update(st: HudInput): void {
     const now = performance.now();
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
@@ -162,6 +181,10 @@ export class Hud {
       v.metres(st.doorDistance < 3 ? 'Door. Right there.' : `Door, ${Math.round(st.doorDistance)} m`);
       return;
     }
+
+    this.reveal('neck', st.reveal.neck);
+    this.reveal('slap', st.reveal.slap);
+    this.reveal('notes', st.reveal.notes);
 
     const cramped = (k: KeyView, strain: number, phase: number) => {
       k.heat(step(strain * strain));
@@ -193,6 +216,13 @@ export class Hud {
     v.profEye(`scale(${(1 + step(sus) * 0.16).toFixed(3)})`);
     v.profText(PROF[st.profState]);
     v.profBad(st.profState === 'staring' || st.profState === 'asking' || st.profState === 'angry');
+
+    const seen = st.profState === 'staring' || st.profState === 'turning';
+    const x = st.profX;
+    v.ruleOn(seen);
+    if (seen) v.rule(x === undefined ? 'He only sees the eye on his side' : x < -0.6 ? 'He sees your left eye' : x > 0.6 ? 'He sees your right eye' : 'He sees both eyes');
+    v.wantL(seen && x !== undefined && x <= 0.6 && st.lidL < 0.4);
+    v.wantR(seen && x !== undefined && x >= -0.6 && st.lidR < 0.4);
 
     const left = Math.max(0, Math.ceil(st.timeLeft));
     v.clock(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
