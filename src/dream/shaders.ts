@@ -139,16 +139,16 @@ void main(){
   float emi = vMat.x, gloss = vMat.y, wrap = uShade.x, trans = 0.0;
 
   #ifdef CLOUD
-    vec2 q = vW.xz * 0.021 + uTime*vec2(0.0012, 0.0007);
-    float b0 = texture2D(uNoise, q).b, bx = texture2D(uNoise, q + vec2(0.006, 0.0)).b, bz = texture2D(uNoise, q + vec2(0.0, 0.006)).b;
-    vec2 q2 = vW.xz * 0.083 - uTime*vec2(0.002, 0.001);
-    float c0 = texture2D(uNoise, q2).b, cx = texture2D(uNoise, q2 + vec2(0.008, 0.0)).b, cz = texture2D(uNoise, q2 + vec2(0.0, 0.008)).b;
-    float near = 1.0 - smoothstep(20.0, 160.0, dist);
-    N = normalize(N + vec3(b0 - bx, 0.0, b0 - bz) * 6.5 + vec3(c0 - cx, 0.0, c0 - cz) * 3.4 * near);
-    float puff = b0*0.7 + c0*0.3*near + 0.15;
-    alb *= mix(vec3(0.20, 0.12, 0.66), vec3(1.0, 0.82, 0.80), smoothstep(0.30, 0.98, puff));
-    alb *= mix(vec3(0.42, 0.26, 0.92), vec3(1.0), smoothstep(-1.7, 1.9, vW.y*mix(0.45, 1.0, near) + (puff - 0.5)*2.4));
-    trans = smoothstep(0.35, 1.0, puff);
+    float near = 1.0 - smoothstep(14.0, 120.0, dist);
+    vec2 q = vW.xz * 0.03 + uTime*vec2(0.0016, 0.0009);
+    float b0 = textureLod(uNoise, q, 2.0).b, bx = textureLod(uNoise, q + vec2(0.012, 0.0), 2.0).b, bz = textureLod(uNoise, q + vec2(0.0, 0.012), 2.0).b;
+    float wisp = texture2D(uNoise, vW.xz*0.05 - uTime*0.003).r;
+    N = normalize(N + vec3(b0 - bx, 0.0, b0 - bz) * 2.3 * (0.35 + 0.65*near));
+    // Creases hold violet shade, crowns catch the sun.
+    float crown = smoothstep(-2.2, 2.4, vW.y*mix(0.16, 1.0, near) + (b0 - 0.5)*2.6 + (wisp - 0.5)*1.4);
+    crown = mix(crown, smoothstep(0.15, 1.0, N.y), 0.45);
+    alb = mix(vec3(0.17, 0.09, 0.62), vec3(1.0, 0.84, 0.80), crown);
+    trans = 0.35 + 0.65*crown;
   #elif defined(DUNE)
     vec2 q = vW.xz;
     float warp = texture2D(uNoise, q*0.012).r;
@@ -174,7 +174,7 @@ void main(){
     float st = smoothstep(0.03, 0.012, abs(edge - 0.045)) * step(0.42, fract(along*7.0));
     float near = 1.0 - smoothstep(12.0, 46.0, dist);
     float run = texture2D(uNoise, vW.xz*0.011 + uTime*0.012).r;
-    glow += vec3(0.1, 0.95, 0.9) * st * near * (0.16 + 2.6*smoothstep(0.50, 0.74, run));
+    glow += vec3(0.1, 0.95, 0.9) * st * near * (0.16 + 1.3*smoothstep(0.50, 0.74, run));
     float ca = texture2D(uNoise, vW.xz*0.06 + uTime*0.012).b * texture2D(uNoise, vW.zx*0.047 - uTime*0.01).b;
     glow += vec3(0.1, 0.55, 0.75) * alb * pow(ca*1.45, 3.0) * 5.0;
   #else
@@ -191,7 +191,7 @@ void main(){
   #ifdef FLOW
     float run = fract(vMat.z*0.085 - uTime*0.22);
     float pulse = pow(run, 14.0) + 0.6*pow(fract(vMat.z*0.21 - uTime*0.41 + 0.4), 22.0);
-    glow += mix(vec3(0.15, 0.9, 1.0), vec3(1.0, 0.5, 0.95), 0.5 + 0.5*sin(vMat.z*0.35)) * pulse * 1.9;
+    glow += mix(vec3(0.15, 0.9, 1.0), vec3(1.0, 0.5, 0.95), 0.5 + 0.5*sin(vMat.z*0.35)) * pulse * 1.4;
   #endif
   #ifdef SWIM
     float spots = texture2D(uNoise, vL.zy*vec2(0.11, 0.16)).a;
@@ -221,6 +221,9 @@ void main(){
 
   col += vCol * emi * 3.0 + glow;
 
+  #ifdef CLOUD
+    col = mix(col, skyBase(normalize(vec3(-V.x, 0.05, -V.z))), 0.55*pow(1.0 - max(dot(N, V), 0.0), 3.0));   // no hard edge on vapour
+  #endif
   float low = exp(-max(vW.y - uFog.z, 0.0) * uFog.w);
   float fogK = 1.0 - exp(-pow(dist * uFog.x * uFogMul * (1.0 + 1.6*low), 1.35));
   fogK = min(fogK, uFog.y) * (1.0 - 0.55*clamp(emi, 0.0, 1.0));

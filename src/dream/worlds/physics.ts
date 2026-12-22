@@ -10,7 +10,7 @@ vec4 bank(vec3 d, float tiles, float off, float base, float amp, vec3 lit, vec3 
   float big = textureLod(uNoise, vec2(az*tiles, off), 1.0).r;
   float puff = textureLod(uNoise, vec2(az*tiles*3.0, d.y*2.4 + off), 1.0).b;
   float top = base + amp*(smoothstep(0.35, 0.8, big)*0.8 + puff*0.42*smoothstep(0.2, 0.7, big));
-  float k = smoothstep(0.0, 0.012, top - d.y);
+  float k = smoothstep(0.0, 0.045, top - d.y);
   float e = clamp((top - d.y) / (amp*0.9), 0.0, 1.0);
   float s = max(dot(d, uSunDir), 0.0);
   vec3 c = mix(lit, dark, smoothstep(0.0, 0.75, e*0.9 + (0.55 - puff)*0.9));
@@ -42,10 +42,10 @@ export function physics(ctx: Ctx): World {
   const ss = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   const height = (x: number, z: number): number => {
     const d = Math.hypot(x, z);
-    const b = noise.at(2, x / 95 + 0.2, z / 95), b2 = noise.at(2, x / 34, z / 34 + 0.4), big = noise.at(0, x / 700 + 0.1, z / 700 + 0.3);
-    const near = (b - 0.5) * 2.4 + (b2 - 0.5) * 2.6;
-    const mid = ss(26, 90, d) * ((b - 0.35) * 10 + (b2 - 0.4) * 9);
-    const far = ss(90, 330, d) * (Math.pow(big, 2.4) * 46 + noise.at(2, x / 420, z / 420 + 0.6) * 24);
+    const b = noise.at(4, x / 210 + 0.2, z / 210), b2 = noise.at(4, x / 62, z / 62 + 0.4), big = noise.at(0, x / 700 + 0.1, z / 700 + 0.3);
+    const near = (b - 0.5) * 2.6 + (b2 - 0.55) * 4.2;
+    const mid = ss(24, 90, d) * ((b - 0.35) * 20 + (b2 - 0.4) * 5);
+    const far = ss(90, 330, d) * (Math.pow(big, 2.4) * 30 + noise.at(4, x / 560, z / 560 + 0.6) * 52);
     return near * (0.45 + 0.55 * ss(4, 20, d)) + mid + far - ss(420, 620, d) * 30;
   };
   const sea = new THREE.Mesh(terrain(height, 0xffd9d2), mats.get('cloud'));
@@ -98,16 +98,16 @@ export function physics(ctx: Ctx): World {
   group.add(stones);
 
   group.add(mist(ctx, Array.from({ length: 46 }, (_, i) => {
-    const a = (i / 46) * 6.283 + r() * 0.2, d = 24 + r() * 90;
-    return { x: Math.cos(a) * d, z: Math.sin(a) * d, y: height(Math.cos(a) * d, Math.sin(a) * d) + 1.2, s: 9 + d * 0.16, h: 2.2 + d * 0.035 };
-  }), 0xf0788a, 0.4));
+    const a = (i / 46) * 6.283 + r() * 0.2, d = 18 + r() * 90;
+    return { x: Math.cos(a) * d, z: Math.sin(a) * d, y: height(Math.cos(a) * d, Math.sin(a) * d) + 0.6, s: 9 + d * 0.18, h: 2.4 + d * 0.05 };
+  }), 0xff9a94, 0.5));
 
   return {
     group, colliders: [],
     mood: {
       zen: 0x1c10a0, mid: 0x8a34c4, hor: 0xff6a4c, nad: 0x5a34b8, sun: 0xff8a3a, sunDir: [0.27, 0.17, -1], sunK: [6, 0.24],
       key: 0xffa060, keyK: 2.1, keyDir: [0.5, 0.36, -0.7], ambUp: 0x6a4be8, ambDn: 0xf0607c, ambK: 0.55, rim: 0xffb27a,
-      shade: [0.16, 2.6, 1.4, 0.2], fog: [0.0042, 0.96, 0, 0.16],
+      shade: [0.42, 2.6, 1.4, 0.2], fog: [0.0042, 0.96, 0, 0.16],
       dust: { col: 0xffd2a0, k: 1.5, size: 0.028, vel: [0.12, 0.16, 0.05] },
     },
     height: (x, z) => {

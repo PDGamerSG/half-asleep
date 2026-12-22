@@ -12,7 +12,7 @@ export function rng(seed: number): () => number {
 }
 
 export const SIZE = 512;
-/** Tileable channels: 0 soft fbm, 1 second fbm, 2 round billows, 3 fine grain. All 0..1. */
+/** Tileable channels: 0 soft fbm, 1 second fbm, 2 round billows, 3 fine grain, 4 smooth domes (CPU only). All 0..1. */
 export interface NoiseSet {
   ch: Float32Array[];
   texture: THREE.DataTexture;
@@ -69,6 +69,27 @@ function billow(seed: number): Float32Array {
   return normalise(out);
 }
 
+/** Two octaves of smooth domes with soft creases. Used for the shape of the cloud sea. */
+function domes(seed: number): Float32Array {
+  const out = new Float32Array(SIZE * SIZE), r = rng(seed);
+  for (const [cells, amp] of [[6, 1], [13, 0.4]]) {
+    const n = cells * cells, px = new Float32Array(n), py = new Float32Array(n), ph = new Float32Array(n);
+    for (let i = 0; i < n; i++) { px[i] = r(); py[i] = r(); ph[i] = 0.55 + r() * 0.45; }
+    const s = cells / SIZE;
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+      const fx = x * s, fy = y * s, cx = Math.floor(fx), cy = Math.floor(fy);
+      let sum = 0;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+        const gx = cx + i, gy = cy + j, k = ((gy + cells) % cells) * cells + ((gx + cells) % cells);
+        const dx = gx + px[k] - fx, dy = gy + py[k] - fy, h = 1 - (dx * dx + dy * dy) / 1.05;
+        if (h > 0) { const q = Math.sqrt(h) * ph[k], q2 = q * q, q4 = q2 * q2; sum += q4 * q4; }   // 8-norm: a soft max
+      }
+      out[y * SIZE + x] += Math.pow(sum, 0.125) * amp;
+    }
+  }
+  return normalise(out);
+}
+
 function normalise(a: Float32Array): Float32Array {
   let lo = Infinity, hi = -Infinity;
   for (const v of a) { if (v < lo) lo = v; if (v > hi) hi = v; }
@@ -77,7 +98,7 @@ function normalise(a: Float32Array): Float32Array {
 }
 
 export function makeNoise(): NoiseSet {
-  const ch = [fbm(3, 4, 6, 0.5), fbm(17, 6, 6, 0.55), billow(5), fbm(29, 64, 3, 0.7)];
+  const ch = [fbm(3, 4, 6, 0.5), fbm(17, 6, 6, 0.55), billow(5), fbm(29, 64, 3, 0.7), domes(8)];
   const data = new Uint8Array(SIZE * SIZE * 4);
   for (let i = 0; i < SIZE * SIZE; i++) for (let c = 0; c < 4; c++) data[i * 4 + c] = ch[c][i] * 255;
   const texture = new THREE.DataTexture(data, SIZE, SIZE, THREE.RGBAFormat);

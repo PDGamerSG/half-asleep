@@ -270,5 +270,5 @@ export function paperPlane(): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
   g.computeVertexNormals();
-  return paint(g, 0xfdf8ea, { emi: 0.1 });
+  return paint(g, 0xfdf8ea, { emi: 0.16 });
 }

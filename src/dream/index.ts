@@ -182,7 +182,7 @@ export const createDream: CreateDream = (renderer): DreamView => {
     } else {
       // Drift: enough parallax to feel afloat, never far enough to lose the composition.
       drift += dt;
-      const v = 0.55 * Math.exp(-drift / 16), s = Math.sin(yaw), c = Math.cos(yaw);
+      const v = 0.55 * Math.exp(-drift / 11), s = Math.sin(yaw), c = Math.cos(yaw);
       vel.x = damp(vel.x, -s * v, 1.2, dt); vel.z = damp(vel.z, -c * v, 1.2, dt);
       extraYaw = damp(extraYaw, Math.sin(t * 0.13) * 0.12, 0.8, dt);
       pitch = damp(pitch, 0.07, 0.4, dt);
