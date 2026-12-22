@@ -27,7 +27,7 @@ function runHud(still?: number): void {
   const lec = LECTURES[0];
   const notes: NoteEntry[] = [];
   const loop = (now: number) => {
-    const t = still ?? (now - t0) / 1000;
+    const t = still ?? Math.max(0, now - t0) / 1000;
     const k = Math.min(5, Math.floor(t / 7));
     const attention = [1, 1, 0.55, 0.12, 0.8, 0.3][k] + Math.sin(t) * 0.08;
     if (still !== undefined && !notes.length) notes.push(...notesFor(1).slice(0, 5));

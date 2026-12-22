@@ -39,7 +39,7 @@ function settle(letters: Letter[], left: number, squash: number): number {
   let x = left;
   let prev = 0;
   letters.forEach((l, i) => {
-    x += (l.w * Math.cos(l.a) + l.w * Math.sin(l.a) * Math.tan(Math.min(prev, 1.2))) * 0.985 + (i ? 7 : 0);
+    x += (l.w * Math.cos(l.a) + l.w * Math.sin(l.a) * Math.tan(Math.min(prev, 1.2))) * 0.985 + (i ? (i === 5 ? -14 * Math.sin(l.a) : 7) : 0);
     prev = l.a;
     l.g.setAttribute('transform', `translate(${x.toFixed(1)} ${FLOOR}) scale(1 ${squash.toFixed(4)}) rotate(${((l.a * 180) / Math.PI).toFixed(2)})`);
   });

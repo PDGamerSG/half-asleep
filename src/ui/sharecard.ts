@@ -44,34 +44,34 @@ export function drawShareCard(e: EndingInfo): HTMLCanvasElement {
   g.save();
   g.translate(600, 392); g.rotate(-0.014);
   g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 34; g.shadowOffsetY = 14;
-  g.fillStyle = '#f6f0dc'; g.fillRect(-545, -232, 1090, 520);
+  g.fillStyle = '#f6f0dc'; g.fillRect(-545, -232, 1090, 452);
   g.shadowColor = 'transparent';
   g.strokeStyle = '#b9c5ea'; g.lineWidth = 1.6;
-  for (let y = -160; y < 280; y += 44) { g.beginPath(); g.moveTo(-545, y); g.lineTo(545, y); g.stroke(); }
-  g.strokeStyle = '#e58d86'; g.beginPath(); g.moveTo(-478, -232); g.lineTo(-478, 288); g.moveTo(-472, -232); g.lineTo(-472, 288); g.stroke();
+  for (let y = -160; y < 215; y += 44) { g.beginPath(); g.moveTo(-545, y); g.lineTo(545, y); g.stroke(); }
+  g.strokeStyle = '#e58d86'; g.beginPath(); g.moveTo(-478, -232); g.lineTo(-478, 220); g.moveTo(-472, -232); g.lineTo(-472, 220); g.stroke();
 
   g.fillStyle = '#17302f'; g.textBaseline = 'alphabetic';
-  g.font = `58px ${HEAVY}`; g.fillText(copy.title, -446, -78);
-  g.font = `500 25px ${SANS}`; g.fillText(copy.share, -446, -34);
+  g.font = `66px ${HEAVY}`; g.fillText(copy.title, -446, -136);
+  g.font = `600 30px ${SANS}`; g.fillText(copy.share, -446, -82);
 
   g.fillStyle = '#1f3fd1'; g.strokeStyle = '#1f3fd1'; g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round';
   const lines = [
     `Slept ${e.totalSleepBlocks * 2} hours in four nights`,
     `Dreamed ${Math.round(e.dreamSeconds)} seconds of class`,
     `Slapped myself ${e.slaps} times`,
-    `Bluffed ${e.bluffsWon} ${e.bluffsWon === 1 ? 'time' : 'times'} and got away w`,
+    e.bluffsWon ? `Bluffed ${e.bluffsWon} ${e.bluffsWon === 1 ? 'time' : 'times'} and got away with it` : 'Never bluffed. Was never belie',
   ];
-  g.save(); g.beginPath(); g.rect(-545, -232, 1090, 520); g.clip();
-  lines.forEach((text, i) => drawNote(g, { factId: `s${i}`, text, heard: [1, 1, 0.93, 0.8][i], done: true }, { left: -446, right: 190, top: 48 + i * 44, pitch: 44, size: 32, maxLines: 1 }));
+  g.save(); g.beginPath(); g.rect(-545, -232, 1090, 452); g.clip();
+  lines.forEach((text, i) => drawNote(g, { factId: `s${i}`, text, heard: [1, 1, 0.93, 0.58][i], done: true }, { left: -446, right: 150, top: 9 + i * 44, pitch: 44, size: 34, maxLines: 1 }));
   g.restore();
 
-  g.strokeStyle = g.fillStyle = '#c2211c'; g.lineWidth = 7;
-  g.save(); g.translate(352, 54); g.rotate(-0.06); g.scale(1.5, 1.25);
+  g.strokeStyle = g.fillStyle = '#c2211c'; g.lineWidth = 4.4;
+  g.save(); g.translate(352, 66); g.rotate(-0.06); g.scale(2.15, 1.62);
   g.stroke(new Path2D('M50 -61Q-14 -79 -64 -41T-70 47Q-8 89 58 49T66 -45Q40 -67 -8 -63'));
   g.restore();
   g.textAlign = 'center';
-  g.font = `94px ${HEAVY}`; g.fillText(e.grade, 350, 74);
-  g.font = `700 27px Kalam, sans-serif`; g.fillText(`${Math.round(e.examPct)}% in the exam`, 350, 118);
+  g.font = `118px ${HEAVY}`; g.fillText(e.grade, 350, 80);
+  g.font = `700 27px Kalam, sans-serif`; g.fillText(`${Math.round(e.examPct)}% in the exam`, 350, 128);
   g.textAlign = 'left';
   g.restore();
   wordmark(g, 60, 128, 96);

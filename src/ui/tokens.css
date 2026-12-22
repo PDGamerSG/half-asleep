@@ -11,14 +11,14 @@
   -webkit-font-smoothing: antialiased;
 }
 .ha *, .ha *::before, .ha *::after { box-sizing: border-box; }
-.ha :is(h1, h2, h3, p, ul, ol, table, blockquote) { margin: 0; padding: 0; }
-.ha :is(ul, ol) { list-style: none; }
+:where(.ha) :is(h1, h2, h3, p, ul, ol, table, blockquote) { margin: 0; padding: 0; }
+:where(.ha) :is(ul, ol) { list-style: none; }
 .ha [hidden] { display: none !important; }
 .ha .art, .ha .art svg { display: block; }
 .ha button, .ha input { font: inherit; color: inherit; }
-.ha :is(h2) { font: 400 2.1em/1.05 var(--display); text-wrap: balance; }
-.ha h3 { font-size: 1.05em; font-weight: 700; line-height: 1.25; }
-.ha p { text-wrap: pretty; }
+:where(.ha) h2 { font: 400 2.1em/1.05 var(--display); text-wrap: balance; }
+:where(.ha) h3 { font-size: 1.05em; font-weight: 700; line-height: 1.25; }
+:where(.ha) p { text-wrap: pretty; }
 
 /* Buttons are labels cut from card, thick enough to press. */
 .ha .btn {
@@ -38,7 +38,7 @@
 .ha .btn:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 7px var(--ink); }
 
 /* Paper */
-.ha .sheet { position: relative; background: var(--paper) var(--grain); box-shadow: 0 1px 0 #fffbe9 inset, 0 1.2em 2.6em rgb(5 15 15 / .45), 0 .2em .4em rgb(5 15 15 / .3); border-radius: 2px 3px 2px 4px; }
+.ha .sheet { --rule: #d3d9ea; position: relative; background: var(--paper) var(--grain); box-shadow: 0 1px 0 #fffbe9 inset, 0 1.2em 2.6em rgb(5 15 15 / .45), 0 .2em .4em rgb(5 15 15 / .3); border-radius: 2px 3px 2px 4px; }
 .ha .sheet.ruled { background: linear-gradient(90deg, transparent 3.1em, var(--margin) 3.1em calc(3.1em + 1.5px), transparent calc(3.1em + 1.5px) calc(3.1em + 5px), var(--margin) calc(3.1em + 5px) calc(3.1em + 6.500px), transparent 0), repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px) var(--line)) 0 .5em, var(--grain), var(--paper); }
 .ha .tape { display: inline-block; padding: .12em .8em .16em; background: var(--tape); color: var(--ink); font: 700 1em/1.35 var(--hand-font); clip-path: polygon(0 0, 2% 18%, 0 34%, 2% 52%, 0 70%, 2% 86%, 0 100%, 100% 100%, 98% 84%, 100% 66%, 98% 48%, 100% 30%, 98% 14%, 100% 0); }
 .ha .hand { font-family: var(--hand-font); color: var(--pen); }

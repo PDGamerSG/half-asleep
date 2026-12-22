@@ -32,7 +32,7 @@ const textWidth = (t: string): number => [...t].reduce((n, c) => n + charWidth(c
 /** How ruined the writing is at position t (0..1) of a line you were awake `heard` of. */
 export function ruinAt(t: number, heard: number): number {
   if (heard >= 0.88) return 0;
-  return clamp((t - heard * 0.85) / 0.4 + (1 - heard) * 0.3);
+  return clamp((t - heard * 0.85) / 0.5 + (1 - heard) * 0.3);
 }
 
 export class Pen {
@@ -74,9 +74,12 @@ export class Pen {
     const x = this.x, y = this.y;
     this.x += step;
     if (this.ruin < 0.18) this.y += (this.base - this.y) * 0.45;
-    else this.y += step * r * r * 0.42 + (rand() - 0.5) * r * 1.6;
+    else {
+      const sag = clamp((this.y - this.base) / (box.pitch * 1.5));
+      this.y += step * r * 0.3 * (1 - sag) + (rand() - 0.5) * r * 1.6;
+    }
 
-    if (this.ruin > 0.7) {
+    if (this.ruin > 0.78) {
       this.drag(x, y, step);
       return null;
     }
@@ -107,7 +110,8 @@ export class Pen {
     const y = this.y - box.size * 0.1;
     if (this.dragging === 0) this.d += `M${this.x.toFixed(1)} ${y.toFixed(1)}`;
     const dx = Math.max(24, box.right + box.size * 3 - this.x);
-    const drop = box.pitch * (0.35 + (1 - heard) * (0.7 + rand() * 0.6));
+    const sag = clamp((this.y - this.base) / (box.pitch * 1.8));
+    const drop = box.pitch * (0.2 + (1 - heard) * (1.3 + rand() * 0.5) * (1 - sag * 0.8));
     this.d += `c${(dx * 0.22).toFixed(1)} ${(-3 + rand() * 7).toFixed(1)} ${(dx * 0.3).toFixed(1)} ${(drop * 0.15).toFixed(1)} ${(dx * 0.5).toFixed(1)} ${(drop * 0.4).toFixed(1)}`
       + `s${(dx * 0.32).toFixed(1)} ${(drop * 0.35).toFixed(1)} ${(dx * 0.5).toFixed(1)} ${(drop * 0.6).toFixed(1)}`;
   }
@@ -121,6 +125,9 @@ export function glyphNode(g: Glyph): SVGTextElement {
   return el;
 }
 
+/** A ruined line needs the next one too, so the scribble has somewhere to go. */
+const linesUsed = (pen: Pen, heard: number): number => Math.max(pen.line + 1, heard < 0.55 ? 2 : 1);
+
 export interface Written { glyphs: Glyph[]; d: string; lines: number }
 
 export function layoutNote(note: Pick<NoteEntry, 'factId' | 'text' | 'heard'>, box: PenBox): Written {
@@ -131,7 +138,7 @@ export function layoutNote(note: Pick<NoteEntry, 'factId' | 'text' | 'heard'>, b
     if (g) glyphs.push(g);
   }
   pen.finish(note.heard);
-  return { glyphs, d: pen.d, lines: pen.line + 1 };
+  return { glyphs, d: pen.d, lines: linesUsed(pen, note.heard) };
 }
 
 /** A block of notes as one SVG on ruled lines. */
@@ -229,7 +236,7 @@ export class LivePage {
       if (!n) {
         const prev = this.notes[k - 1];
         if (prev) this.close(prev, entries[k - 1].heard);
-        const line = this.notes.reduce((sum, p) => sum + p.pen.line + 1, 0);
+        const line = this.notes.reduce((sum, p, i) => sum + linesUsed(p.pen, entries[i].heard), 0);
         const ink = s('g'), path = s('path');
         ink.append(path);
         this.sheet.append(ink);

@@ -18,7 +18,7 @@
 .hud .clock { font: 400 1.3em/1.2 var(--display); font-variant-numeric: tabular-nums; }
 
 /* Captions on a strip of chalkboard */
-.hud .caption { position: absolute; left: 50%; bottom: 15.4em; width: min(36em, 88vw); transform: translateX(-50%); text-align: center; font-size: 1.28em; line-height: 1.55; font-weight: 600; color: #fdf8e6; text-wrap: balance; }
+.hud .caption { position: absolute; left: 50%; bottom: 15.4em; width: min(33em, 88vw); transform: translateX(-50%); text-align: center; font-size: 1.28em; line-height: 1.55; font-weight: 600; color: #fdf8e6; text-wrap: balance; }
 .hud .caption span { display: inline-block; white-space: pre; background: #15302a; padding: .02em 0 .06em; box-shadow: .3em 0 0 #15302a, -.3em 0 0 #15302a; animation: ha-word .25s backwards; }
 @keyframes ha-word { from { opacity: 0; } }
 .hud .caption span { transition: color .35s; }
@@ -33,7 +33,7 @@
 .hud .pair { display: flex; gap: 1.1em; }
 .hud .lid-eye { width: 4.2em; filter: drop-shadow(0 .15em .2em rgb(0 0 0 / .45)); }
 .hud .lid { will-change: transform; }
-.hud .neck-art { width: 7.6em; margin-bottom: -.9em; filter: drop-shadow(0 .15em .2em rgb(0 0 0 / .4)); }
+.hud .neck-art { width: 7.6em; margin-bottom: -.2em; filter: drop-shadow(0 .15em .2em rgb(0 0 0 / .4)); }
 .hud .neck-art .head { transform-origin: 75px 92px; will-change: transform; }
 .hud .neck-art.bad { animation: ha-nag .28s infinite alternate; }
 @keyframes ha-nag { to { transform: scale(1.06); } }
