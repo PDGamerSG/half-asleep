@@ -40,14 +40,16 @@ More subjects, and a professor who remembers last week's lies.
 typescript, three.js, webgl, glsl, vite, web-audio, claude, anthropic, sarvam-ai, transformers.js, mediapipe, node.js, playwright, vitest, vercel, render
 
 ## Video script, about 75 seconds
-| Time | Show on screen | Say |
-|---|---|---|
-| 0-6 | Level 3, both eyes open, then let go of Q | "Good morning. This is my 8 AM lecture. And this is me in it." |
-| 6-12 | Night phone: Reels, four times | "Last night I could sleep. I chose reels. Four times." |
-| 12-22 | Hold Q, then P, one eye in the dream | "So now each eyelid is a key. Close one eye, and that half of my brain starts dreaming." |
-| 22-26 | Space: slap | "This is called self study." |
-| 26-34 | Level 4: notes and the door | "Both eyes shut? Catch your lost notes and find the door before the alarm." |
-| 34-44 | Level 2: hop, then fall over | "Get thrown out, and you race back on one leg. The other one is still asleep." |
-| 44-58 | Level 3: he asks, type a bluff, verdict | "Then he asks what I missed. I can type anything. Claude decides if it was knowledge or only confidence." |
-| 58-66 | Level 8: exam from the scribbles | "Friday's exam is built from the lines I slept through." |
-| 66-75 | Home page with all levels | "Eight levels, all open, in your browser. There is one easy way to win. Go to bed." |
+| Show on screen | Say |
+|---|---|
+| Level 3, both eyes open, then one closes | "Good morning. This is my 8 AM lecture. And this is me in it." |
+| Night phone: Reels, four times | "Last night, I could sleep. I chose reels. Four times." |
+| Home page | "So I made Halfdead. A game where you hold your own eyelids open." |
+| Level 3: hold Q, then P | "Q is my left eye. P is my right eye. Close one, and that half of my brain starts dreaming." |
+| Space: slap | "If I get too sleepy, I slap myself. This is called self study." |
+| Level 4: notes and the door | "Both eyes shut? Then I walk through my own dream, find my lost notes, and get out before the alarm." |
+| Level 2: hop, then fall over | "Get thrown out, and I race back to class on one leg. The other leg is still asleep." |
+| Level 3: he asks, type a bluff, verdict | "Then the professor asks what I missed. I can type anything. Claude decides if that was knowledge, or only confidence." |
+| Level 8: the exam | "And Friday's exam is built from the lines I slept through." |
+| Home page with all levels | "Eight levels. All open. Free in your browser." |
+| Logo and link | "There is one easy way to win this game. Go to bed. Halfdead. Attendance is compulsory." |
