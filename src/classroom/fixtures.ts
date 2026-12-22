@@ -63,14 +63,19 @@ export function fixtures(root:T.Group) {
   const lamps=lights.map(b=>{ const m=new T.MeshBasicMaterial(); b.build(root,m); return m })
   trim.build(root)
   let backwards=0
-  return (dt:number,time:number,progress:number,reverse:boolean,floor:boolean,warm:number,dark:number)=>{
+  return (dt:number,time:number,progress:number,reverse:boolean,floor:boolean,warm:number,dark:number,front:boolean)=>{
     face.material.color.setRGB(1-dark*.92,1-dark*.84,1-dark*.62)
     backwards = reverse ? backwards+dt*5 : 0
     const minutes = progress*50-backwards
     hour.rotation.z=-(8+minutes/60)*TAU/12
     minute.rotation.z=-minutes*TAU/60
-    second.rotation.z=-(reverse ? -time*.86 : time*.08)*TAU
-    fans[0].position.set(floor?-.46:-1.74,floor?.525:2.85,floor?-4.71:-3.19)
+    second.rotation.z=-(reverse ? -time*.86 : progress*50)*TAU
+    // The foreground desk obscures a floor fan from the front row.
+    const stage=floor && front
+    if(stage) fans[0].position.set(-1.41,.67,-6.08)
+    else if(floor) fans[0].position.set(-.46,.525,-4.71)
+    else fans[0].position.set(-1.74,2.85,-3.19)
+    fans[0].scale.set(stage ? .75 : 1,1,stage ? .75 : 1)
     fans[0].rotation.x=floor?Math.PI:0
     fans[0].rotation.y+=dt*(1.53+warm*6)
     fans[1].rotation.y+=dt*(1.24+warm*6.5)

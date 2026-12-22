@@ -35,7 +35,8 @@ export const createClassroom:CreateClassroom = () => {
     boardMirrored: new T.Box3(new T.Vector3(-3,.75,-6.8),new T.Vector3(3,2.72,-6.34)),
     fishOutside: new T.Box3(new T.Vector3(-7,.5,-6.6),new T.Vector3(-4.55,3.25,2.6))
   }
-  let warm=0,dark=0,cold=0
+  let warm=0,dark=0,cold=0,front=false
+  const stageFan = new T.Box3(new T.Vector3(-2.45,0,-6.8),new T.Vector3(-.38,1.16,-5.2))
   const tint = new T.Color()
   const materials: T.MeshBasicMaterial[]=[]
   const ready=Promise.all([room.ready,board.ready]).then(()=>{
@@ -49,9 +50,11 @@ export const createClassroom:CreateClassroom = () => {
     setAnomaly(id) { anomaly=id },
     hitAnomaly(ray) {
       if(!anomaly || anomaly==='sixFingers' || anomaly==='studentsFacingYou')return false
-      return ray.ray.intersectsBox(bounds[anomaly])
+      const target = front && anomaly==='fanUpsideDown' ? stageFan : bounds[anomaly]
+      return ray.ray.intersectsBox(target)
     },
     update(dt,time,frame) {
+      front=frame.twist==='frontBench'
       const k=1-Math.exp(-dt*4)
       warm+=((frame.twist==='warmFan'?1:0)-warm)*k
       dark+=((frame.twist==='projector'?1:0)-dark)*k
@@ -62,12 +65,12 @@ export const createClassroom:CreateClassroom = () => {
       sky.intensity=1.55+cold*.74-dark*.89
       sky.color.setRGB(.57-dark*.48,.78-dark*.54,.89)
       lighting.set(dark,cold)
-      updateContacts(frame.profX,anomaly==='fanUpsideDown')
-      updateDesk(time,frame.twist==='frontBench',cold,tint)
+      updateContacts(frame.profX,anomaly==='fanUpsideDown',front)
+      updateDesk(time,front,cold,tint)
       updateAir(time,warm,dark,cold)
       updateWindows(time,dark,anomaly==='fishOutside',warm)
       board.update(dt,time,anomaly==='boardMirrored',dark)
-      updateFixtures(dt,time,frame.progress,anomaly==='clockBackwards',anomaly==='fanUpsideDown',warm,dark)
+      updateFixtures(dt,time,frame.progress,anomaly==='clockBackwards',anomaly==='fanUpsideDown',warm,dark,front)
     },
     dispose(){room.stop();release(root);root.removeFromParent()}
   }

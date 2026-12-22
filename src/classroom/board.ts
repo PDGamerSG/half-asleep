@@ -120,8 +120,9 @@ export function blackboard(parent:T.Group) {
   ink.renderOrder = 2
   const star = new T.MeshBasicMaterial({map:starMap(),transparent:true,depthWrite:false})
   star.onBeforeCompile = shader=>{
-    shader.fragmentShader='varying vec2 starUv;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
-      'outgoingLight*=mix(.044,1.,smoothstep(.52,.79,starUv.x));\n#include <opaque_fragment>')
+    shader.uniforms.mirrored=mirrored
+    shader.fragmentShader='uniform float mirrored; varying vec2 starUv;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
+      'outgoingLight*=mix(.044,1.,smoothstep(.52,.79,mix(starUv.x,1.-starUv.x,mirrored)));\n#include <opaque_fragment>')
     shader.vertexShader='varying vec2 starUv;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       'starUv=uv;\n#include <begin_vertex>')
   }

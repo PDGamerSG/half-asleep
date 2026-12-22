@@ -99,7 +99,7 @@ export function courtyard(root:T.Group) {
     cloth.add(panel,s>0?'#ffbc61':'#f3a84e',-4.768,1.851,z,0,0,0,false)
   }
   const close={value:0}, t={value:0}
-  const drape=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
+  const drape=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,transparent:true,forceSinglePass:true})
   drape.onBeforeCompile=shader=>{
     shader.uniforms.shadeClosed=close
     shader.uniforms.clockTime=t
@@ -119,15 +119,22 @@ export function courtyard(root:T.Group) {
     `)
   }
   cloth.build(root,drape)
+  let entered=-1
   return (time:number,dark:number,wrong:boolean,warm:number)=>{
+    if(!wrong) entered=-1
+    else if(entered<0) entered=time
+    // A backlit silhouette can still be seen through the fabric on Thursday.
+    drape.opacity=wrong ? 1-dark*.65 : 1
     t.value=time*(1+warm)
     close.value=dark
-    outside.color.setScalar(2.25*(1-dark*.995))
+    outside.color.setScalar(1.47*(1-dark*.995))
     for(let i=0;i<shoal.length;i++) {
       const m=shoal[i]
       m.visible=wrong
       if(!wrong) continue
-      const z=-6.94+(time*.58+i*3.45)%10.35
+      const z=-7.75+(2.13+(time-entered)*.58+i*3.66)%10.98
+      const paint=m.material as T.MeshBasicMaterial
+      paint.color.setRGB(1-dark*.34,1-dark*.22,1+dark*.55)
       m.position.set(-5.53-.21*i,1.87+.35*Math.sin(time*.71+i*2.2),z)
       m.rotation.y=.1*Math.sin(time*3+i)
       m.rotation.x=-.12*Math.cos(time*.71+i*2.2)

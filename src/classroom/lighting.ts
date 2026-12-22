@@ -19,6 +19,7 @@ export function relight(material:T.MeshBasicMaterial, state:T.Vector2, shell:boo
       float spill=1./(1.+dot(dist,dist));
       vec3 cold=diffuseColor.rgb*vec3(1.1,1.,.91)*(.28+.89*light/(.57+light));
       vec3 cinema=diffuseColor.rgb*(.24+.74*light/(.46+light))*(.62+1.68*spill);
+      cinema+=vec3(.012,.024,.057)*smoothstep(.01,.61,light);
       outgoingLight=mix(outgoingLight,cold,exam);
       outgoingLight=mix(outgoingLight,cinema,projector);
       ${shell ? `
