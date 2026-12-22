@@ -37,6 +37,7 @@ export function fixtures(root:T.Group) {
   }
   const hour = hand(.022,.147,.007,'#221b1c'), minute=hand(.014,.207,.015,'#16181c')
   const second = hand(.006,.226,.022,'#c2160e')
+  hour.rotation.z=-8*TAU/12
   const fans = [-1,1].map(s=>{
     const b = new Batch()
     b.tube(0,.26,0,.019,.019,.49,'#4d3c31')

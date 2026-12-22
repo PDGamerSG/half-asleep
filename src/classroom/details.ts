@@ -210,6 +210,7 @@ export function contacts(root:T.Group) {
   root.add(feet)
   const base=new T.Mesh(new T.PlaneGeometry(.49,.36),m)
   base.rotation.x=-Math.PI/2
+  base.visible=false
   root.add(base)
   return (x:number,wrong:boolean,front:boolean)=>{
     if(front) base.position.set(-1.41,.149,-6.08)

@@ -76,12 +76,17 @@ function starMap() {
   c.fillStyle = '#091737'
   c.fillRect(0,0,1024,288)
   for(let i=0;i<180;i++) {
-    const x = rand()*1024, y = 140+90*Math.cos(x/180)+120*(rand()-.5)
-    const rad = c.createRadialGradient(x,y,0,x,y,25+rand()*98)
-    rad.addColorStop(0,rand()<.5 ? '#389bff24' : '#b255ee24')
-    rad.addColorStop(1,'#7949ff00')
-    c.fillStyle = rad
-    c.fillRect(x-125,y-125,250,250)
+    const x=rand()*1024,y=140+90*Math.cos(x*TAU/1024)+120*(rand()-.5)
+    const r=25+rand()*98, color=rand()<.5 ? '#389bff24' : '#b255ee24'
+    // Bleed the nebula past both horizontal edges for continuous panning.
+    for (const u of [x,x-1024,x+1024]) {
+      if (u+r<0 || u-r>1024) continue
+      const rad=c.createRadialGradient(u,y,0,u,y,r)
+      rad.addColorStop(0,color)
+      rad.addColorStop(1,'#7949ff00')
+      c.fillStyle=rad
+      c.fillRect(u-r,y-r,2*r,2*r)
+    }
   }
   for(let i=0;i<2300;i++) {
     const x=rand()*1024,y=rand()*288,r=rand()**6*1.5+.3
@@ -128,6 +133,7 @@ export function blackboard(parent:T.Group) {
   }
   const sky = quad(parent,star,5.44,1.51,0,1.76,-6.605)
   sky.renderOrder = 1
+  sky.visible=false
   let heading = 'Physics: Falling', notes:string[] = []
   // Reuse both masks for the whole lecture. A new line needs one texture
   // upload, and the subsequent handwriting reveal runs entirely on the GPU.

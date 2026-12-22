@@ -28,9 +28,10 @@ function standIn(p:T.Vector3,standing=false) {
   head.position.copy(p)
   head.position.y = h-.145
   cast.add(m,head)
+  return [m,head]
 }
 for (const s of [...view.seats,view.mateSeat]) standIn(s.position)
-standIn(new T.Vector3(frame.profX,0,-5.4),true)
+const teacher=standIn(new T.Vector3(frame.profX,0,-5.4),true)
 const modes:Twist[]=['none','warmFan','frontBench','projector','exam']
 const anomalies:AnomalyId[]=['boardMirrored','clockBackwards','fishOutside','fanUpsideDown','sixFingers','studentsFacingYou']
 const mode = document.querySelector<HTMLSelectElement>('#mode')!
@@ -40,11 +41,12 @@ for (const v of modes) mode.add(new Option(v))
 for (const v of ['normal',...anomalies]) wrong.add(new Option(v))
 function reset() {
   camera.position.set(0,1.22,frame.twist==='frontBench'?-3.4:0)
-  camera.rotation.set(-.045,0,0,'YXZ')
+  camera.rotation.set(frame.twist==='frontBench' ? .033 : -.045,0,0,'YXZ')
 }
 function change(){
   frame.twist=modes[mode.selectedIndex]
   const l=LECTURES[mode.selectedIndex]
+  frame.day=l?.day??5
   view.writeBoard(l?.title??'Friday · Final exam',l?.facts.slice(0,4).map(f=>f.note)??['No talking','Time allowed: 50 minutes'])
   reset()
 }
@@ -68,6 +70,8 @@ renderer.setAnimationLoop(ms=>{
   const dt=Math.min(.1,(ms-last)*.001)
   last=ms
   frame.progress=(ms%95000)/95000
+  frame.profX=2.34*Math.sin(ms*.00051)
+  teacher[0].position.x=teacher[1].position.x=frame.profX
   view.update(dt,ms/1000,frame)
   renderer.render(scene,camera)
   n++

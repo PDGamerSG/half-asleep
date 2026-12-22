@@ -77,6 +77,7 @@ function fish(root:T.Group,i:number) {
   }
   b.add(new T.SphereGeometry(1,16,8).scale(.032,.115,.18),fin,0,.20,-.06,0,.42)
   const m=b.build(root)
+  m.visible=false
   m.scale.setScalar([1.57,1.11,.93][i])
   return m
 }

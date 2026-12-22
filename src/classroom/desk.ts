@@ -289,6 +289,7 @@ export function desk(root:T.Group) {
   }
   paper.add(new T.PlaneGeometry(.228,.304),'#ffffff',-.11,.827,-.703,.055,-Math.PI/2,0,false)
   const sheets=paper.build(root,new T.MeshBasicMaterial({map:examPage(),transparent:true,depthWrite:false}))
+  sheets.visible=false
   return (time:number,front:boolean,cold:number,tint:T.Color)=>{
     rig.position.z=front?-3.4:0
     steamMat.uniforms.t.value=time
